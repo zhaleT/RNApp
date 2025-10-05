@@ -7,22 +7,33 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0C80B921A6F3F58F76C31292 /* libPods-liftlogic.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-liftlogic.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		1C2DCE4B2E90E5200085A62C /* beep.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1C2DCE492E90E51F0085A62C /* beep.mp3 */; };
+		1C2DCE4C2E90E5200085A62C /* camera-shutter.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1C2DCE4A2E90E51F0085A62C /* camera-shutter.mp3 */; };
+		21F8918DEC17A212A80149C3 /* libPods-liftlogic.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B5FB0D6943549E4B77118E50 /* libPods-liftlogic.a */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		9BF5DD19047E4FF581169341 /* SourceSansPro-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B808BA2DEC0E450A9596AE7D /* SourceSansPro-Bold.ttf */; };
+		AF19F51195F44C03A4ED13FB /* SourceSansPro-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CBF300DAC0A84587A32CAF64 /* SourceSansPro-SemiBold.ttf */; };
+		CE97FFA4763C46DEA5229F60 /* SourceSansPro-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2CEDF59C222A4BDB9C5E1813 /* SourceSansPro-Regular.ttf */; };
+		DA2EAE5DACFF62E6058C9191 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		084DB879D5D7FC8F5F1636C2 /* Pods-liftlogic.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-liftlogic.release.xcconfig"; path = "Target Support Files/Pods-liftlogic/Pods-liftlogic.release.xcconfig"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* liftlogic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = liftlogic.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = liftlogic/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = liftlogic/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = liftlogic/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		3B4392A12AC88292D35C810B /* Pods-liftlogic.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-liftlogic.debug.xcconfig"; path = "Target Support Files/Pods-liftlogic/Pods-liftlogic.debug.xcconfig"; sourceTree = "<group>"; };
-		5709B34CF0A7D63546082F79 /* Pods-liftlogic.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-liftlogic.release.xcconfig"; path = "Target Support Files/Pods-liftlogic/Pods-liftlogic.release.xcconfig"; sourceTree = "<group>"; };
-		5DCACB8F33CDC322A6C60F78 /* libPods-liftlogic.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-liftlogic.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		1C2DCE492E90E51F0085A62C /* beep.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = beep.mp3; sourceTree = "<group>"; };
+		1C2DCE4A2E90E51F0085A62C /* camera-shutter.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "camera-shutter.mp3"; sourceTree = "<group>"; };
+		2CEDF59C222A4BDB9C5E1813 /* SourceSansPro-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "SourceSansPro-Regular.ttf"; path = "../src/assets/font/SourceSansPro-Regular.ttf"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = liftlogic/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = liftlogic/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		AA41F3A0A497D7B879F51211 /* Pods-liftlogic.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-liftlogic.debug.xcconfig"; path = "Target Support Files/Pods-liftlogic/Pods-liftlogic.debug.xcconfig"; sourceTree = "<group>"; };
+		B5FB0D6943549E4B77118E50 /* libPods-liftlogic.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-liftlogic.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B808BA2DEC0E450A9596AE7D /* SourceSansPro-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "SourceSansPro-Bold.ttf"; path = "../src/assets/font/SourceSansPro-Bold.ttf"; sourceTree = "<group>"; };
+		CBF300DAC0A84587A32CAF64 /* SourceSansPro-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "SourceSansPro-SemiBold.ttf"; path = "../src/assets/font/SourceSansPro-SemiBold.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -31,7 +42,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0C80B921A6F3F58F76C31292 /* libPods-liftlogic.a in Frameworks */,
+				21F8918DEC17A212A80149C3 /* libPods-liftlogic.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -54,7 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				5DCACB8F33CDC322A6C60F78 /* libPods-liftlogic.a */,
+				B5FB0D6943549E4B77118E50 /* libPods-liftlogic.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -69,11 +80,14 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
+				1C2DCE492E90E51F0085A62C /* beep.mp3 */,
+				1C2DCE4A2E90E51F0085A62C /* camera-shutter.mp3 */,
 				13B07FAE1A68108700A75B9A /* liftlogic */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				B8DDA4BAAE414CE0AC169783 /* Resources */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -88,11 +102,22 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		B8DDA4BAAE414CE0AC169783 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B808BA2DEC0E450A9596AE7D /* SourceSansPro-Bold.ttf */,
+				2CEDF59C222A4BDB9C5E1813 /* SourceSansPro-Regular.ttf */,
+				CBF300DAC0A84587A32CAF64 /* SourceSansPro-SemiBold.ttf */,
+			);
+			name = Resources;
+			path = "";
+			sourceTree = "<group>";
+		};
 		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				3B4392A12AC88292D35C810B /* Pods-liftlogic.debug.xcconfig */,
-				5709B34CF0A7D63546082F79 /* Pods-liftlogic.release.xcconfig */,
+				AA41F3A0A497D7B879F51211 /* Pods-liftlogic.debug.xcconfig */,
+				084DB879D5D7FC8F5F1636C2 /* Pods-liftlogic.release.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -104,13 +129,13 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "liftlogic" */;
 			buildPhases = (
-				C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */,
+				15BE083C1B3306CEB3A6E9FE /* [CP] Check Pods Manifest.lock */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
-				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
-				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
+				0C93A5D8BCCFA8BD54E16D98 /* [CP] Embed Pods Frameworks */,
+				B31FC08AC67AF14096F345DC /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -159,6 +184,12 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				DA2EAE5DACFF62E6058C9191 /* PrivacyInfo.xcprivacy in Resources */,
+				1C2DCE4B2E90E5200085A62C /* beep.mp3 in Resources */,
+				1C2DCE4C2E90E5200085A62C /* camera-shutter.mp3 in Resources */,
+				9BF5DD19047E4FF581169341 /* SourceSansPro-Bold.ttf in Resources */,
+				CE97FFA4763C46DEA5229F60 /* SourceSansPro-Regular.ttf in Resources */,
+				AF19F51195F44C03A4ED13FB /* SourceSansPro-SemiBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,7 +212,7 @@
 			shellPath = /bin/sh;
 			shellScript = "set -e\n\nWITH_ENVIRONMENT=\"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"$REACT_NATIVE_PATH/scripts/react-native-xcode.sh\"\n\n/bin/sh -c \"$WITH_ENVIRONMENT $REACT_NATIVE_XCODE\"\n";
 		};
-		00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */ = {
+		0C93A5D8BCCFA8BD54E16D98 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -198,7 +229,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-liftlogic/Pods-liftlogic-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
+		15BE083C1B3306CEB3A6E9FE /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -220,7 +251,7 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
-		E235C05ADACE081382539298 /* [CP] Copy Pods Resources */ = {
+		B31FC08AC67AF14096F345DC /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -253,11 +284,12 @@
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 3B4392A12AC88292D35C810B /* Pods-liftlogic.debug.xcconfig */;
+			baseConfigurationReference = AA41F3A0A497D7B879F51211 /* Pods-liftlogic.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QGKGM7S9PT;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = liftlogic/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -281,11 +313,12 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 5709B34CF0A7D63546082F79 /* Pods-liftlogic.release.xcconfig */;
+			baseConfigurationReference = 084DB879D5D7FC8F5F1636C2 /* Pods-liftlogic.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QGKGM7S9PT;
 				INFOPLIST_FILE = liftlogic/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -374,7 +407,10 @@
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
 				);
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				USE_HERMES = true;
 			};
 			name = Debug;
 		};
@@ -439,7 +475,9 @@
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
 				);
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;

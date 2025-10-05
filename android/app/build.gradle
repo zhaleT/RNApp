@@ -1,6 +1,8 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
+apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -103,6 +105,14 @@ android {
             signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+    }
+    configurations.all {
+        resolutionStrategy {
+            force 'androidx.work:work-runtime:2.8.0'
+            force 'androidx.work:work-runtime-ktx:2.8.0'
+            force 'androidx.work:work-java:2.8.0'
+            force 'androidx.work:work-manager:2.8.0'
         }
     }
 }

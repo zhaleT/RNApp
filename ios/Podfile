@@ -14,9 +14,12 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
+
 target 'liftlogic' do
   config = use_native_modules!
-
+pod 'RNVectorIcons', :path => '../node_modules/react-native-vector-icons'
+pod 'react-native-worklets-core', :path => '../node_modules/react-native-worklets-core'
+pod 'react-native-vision-camera-v4-pose-detection', :path => '../node_modules/@scottjgilroy/react-native-vision-camera-v4-pose-detection'
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.
