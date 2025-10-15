@@ -1,6 +1,6 @@
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
-import {scale, verticalScale} from '~/utils/styles';
+import { StyleSheet, View } from 'react-native';
+import { scale, verticalScale } from '~/utils/styles';
 import {
   ProgressBar,
   S1Weekly,
@@ -11,12 +11,12 @@ import {
   HeaderComponent,
   ImageBackground,
 } from '~/components';
-import {space_16, space_20, space_80} from '~/constants';
-import {Gstyles} from '~/style/Gstyles';
-import {useWeeklyCh} from '~/hooks/useWeeklyCh';
-import {goBack} from '~/navigation/Methods';
+import { space_16, space_20, space_80 } from '~/constants';
+import { Gstyles } from '~/style/Gstyles';
+import { useWeeklyCh } from '~/hooks/useWeeklyCh';
+import { goBack } from '~/navigation/Methods';
 
-const WeeklyChScreen: React.FC<{route: any}> = React.memo(({route}) => {
+const WeeklyChScreen: React.FC<{ route: any }> = React.memo(({ route }) => {
   const {
     Event,
     stepArray,
@@ -102,7 +102,8 @@ const WeeklyChScreen: React.FC<{route: any}> = React.memo(({route}) => {
                     paddingHorizontal:
                       sex === '1' ? scale(space_16) : scale(space_20),
                   },
-                ]}>
+                ]}
+              >
                 <ProgressBar
                   step={Event.step}
                   stepArray={sex === '1' ? stepArrayF : stepArray}

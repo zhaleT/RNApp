@@ -1,6 +1,6 @@
 import * as yup from 'yup';
-import {Scopes} from 'react-native-google-fit';
-import {scale, verticalScale} from '~/utils/styles';
+import { Scopes } from 'react-native-google-fit';
+import { scale, verticalScale } from '~/utils/styles';
 
 export const style_1 = 1;
 export const style_2 = 2;
@@ -110,21 +110,7 @@ export const schemaSet = yup.object().shape({
   notes: yup.string().nullable(),
 });
 export const scopesGoogleFit = {
-  scopes: [
-    Scopes.FITNESS_ACTIVITY_READ,
-    Scopes.FITNESS_ACTIVITY_WRITE,
-    Scopes.FITNESS_LOCATION_READ,
-    Scopes.FITNESS_BODY_READ,
-    Scopes.FITNESS_BODY_WRITE,
-    Scopes.FITNESS_NUTRITION_READ,
-    Scopes.FITNESS_BLOOD_PRESSURE_READ,
-    Scopes.FITNESS_BLOOD_GLUCOSE_READ,
-    Scopes.FITNESS_OXYGEN_SATURATION_READ,
-    Scopes.FITNESS_BODY_TEMPERATURE_READ,
-    Scopes.FITNESS_REPRODUCTIVE_HEALTH_READ,
-    Scopes.FITNESS_SLEEP_READ,
-    Scopes.FITNESS_HEART_RATE_READ,
-  ],
+  scopes: [Scopes.FITNESS_ACTIVITY_READ],
 };
 export const itemWeightOnboardingDietLB = [
   '+2',
@@ -339,48 +325,48 @@ export const itemActivity = [
 ];
 export const missedMeals = ['At Macros', 'Under macros', 'Over macros'];
 export const daysMasocycle = [
-  {value: '0', label: 'No Label'},
-  {value: '1', label: 'Monday'},
-  {value: '2', label: 'Tuesday'},
-  {value: '3', label: 'Wednesday'},
-  {value: '4', label: 'Thursday'},
-  {value: '5', label: 'Friday'},
-  {value: '6', label: 'Saturday'},
-  {value: '7', label: 'Sunday'},
+  { value: '0', label: 'No Label' },
+  { value: '1', label: 'Monday' },
+  { value: '2', label: 'Tuesday' },
+  { value: '3', label: 'Wednesday' },
+  { value: '4', label: 'Thursday' },
+  { value: '5', label: 'Friday' },
+  { value: '6', label: 'Saturday' },
+  { value: '7', label: 'Sunday' },
 ];
 export const groupMasocycle = [
-  {value: '1', label: 'Chest'},
-  {value: '2', label: 'Shoulders'},
-  {value: '3', label: 'Calves'},
-  {value: '4', label: 'Quads'},
-  {value: '5', label: 'Traps'},
-  {value: '6', label: 'Triceps'},
-  {value: '7', label: 'Glutes'},
-  {value: '8', label: 'Forearms'},
-  {value: '9', label: 'Bicep'},
-  {value: '10', label: 'Hamstrings'},
-  {value: '11', label: 'Abs'},
-  {value: '12', label: 'Back'},
+  { value: '1', label: 'Chest' },
+  { value: '2', label: 'Shoulders' },
+  { value: '3', label: 'Calves' },
+  { value: '4', label: 'Quads' },
+  { value: '5', label: 'Traps' },
+  { value: '6', label: 'Triceps' },
+  { value: '7', label: 'Glutes' },
+  { value: '8', label: 'Forearms' },
+  { value: '9', label: 'Bicep' },
+  { value: '10', label: 'Hamstrings' },
+  { value: '11', label: 'Abs' },
+  { value: '12', label: 'Back' },
 ];
 export const exerciseTypeDropdown = [
-  {value: '1', label: 'Barbell'},
-  {value: '2', label: 'Cable'},
-  {value: '3', label: 'Machine'},
-  {value: '4', label: 'Bodyweight loadable'},
-  {value: '5', label: 'Bodyweight'},
-  {value: '6', label: 'Dumbbell'},
-  {value: '7', label: 'Freemotion'},
-  {value: '8', label: 'Machine assistance'},
-  {value: '9', label: 'Smith Machine'},
+  { value: '1', label: 'Barbell' },
+  { value: '2', label: 'Cable' },
+  { value: '3', label: 'Machine' },
+  { value: '4', label: 'Bodyweight loadable' },
+  { value: '5', label: 'Bodyweight' },
+  { value: '6', label: 'Dumbbell' },
+  { value: '7', label: 'Freemotion' },
+  { value: '8', label: 'Machine assistance' },
+  { value: '9', label: 'Smith Machine' },
 ];
 export const itemJointPain = [
-  {value: 0, lable: 'None'},
-  {value: 0, lable: 'Slight\ndiscomfort'},
-  {value: 0, lable: 'Noticeable\npain'},
-  {value: 0, lable: 'Severe\npain'},
+  { value: 0, lable: 'None' },
+  { value: 0, lable: 'Slight\ndiscomfort' },
+  { value: 0, lable: 'Noticeable\npain' },
+  { value: 0, lable: 'Severe\npain' },
 ];
 export const itemJointPainDEsc = [
-  {title: 'None', desc: 'My joints felt great, no problems.'},
+  { title: 'None', desc: 'My joints felt great, no problems.' },
   {
     title: 'Slight discomfort',
     desc: 'My joints felt ok, but i can definitely feel them being loaded.',
@@ -389,26 +375,26 @@ export const itemJointPainDEsc = [
     title: 'Noticeable pain',
     desc: 'My joints are taking a bit of a beating, They definitely don’t love this exercise right now!',
   },
-  {title: 'Severe pain', desc: 'My joints hurt BAD, something is up.'},
+  { title: 'Severe pain', desc: 'My joints hurt BAD, something is up.' },
 ];
 export const itemSoreness = [
-  {value: 1, lable: 'Never got\nSore'},
-  {value: 1, lable: 'Healed a\nwhile ago'},
-  {value: 0, lable: 'Healed just\non time'},
-  {value: -1, lable: "I'm still\nsore!"},
+  { value: 1, lable: 'Never got\nSore' },
+  { value: 1, lable: 'Healed a\nwhile ago' },
+  { value: 0, lable: 'Healed just\non time' },
+  { value: -1, lable: "I'm still\nsore!" },
 ];
 
 export const itemPump = [
-  {value: 1, lable: 'Low pump'},
-  {value: 0, lable: 'Good\npump'},
-  {value: 0, lable: 'Intense\npump'},
+  { value: 1, lable: 'Low pump' },
+  { value: 0, lable: 'Good\npump' },
+  { value: 0, lable: 'Intense\npump' },
 ];
 
 export const itemWorkload = [
-  {value: 0, lable: 'Easy'},
-  {value: 0, lable: 'Manageable'},
-  {value: 0, lable: 'Challenging'},
-  {value: 0, lable: 'Overwhelming'},
+  { value: 0, lable: 'Easy' },
+  { value: 0, lable: 'Manageable' },
+  { value: 0, lable: 'Challenging' },
+  { value: 0, lable: 'Overwhelming' },
 ];
 export const itemWorkloadDEsc = [
   {
@@ -540,23 +526,23 @@ export const exerciseType = [
   },
 ];
 export const daysMasocycleBrevity = [
-  {value: '1', label: 'Mon'},
-  {value: '2', label: 'Tue'},
-  {value: '3', label: 'Wed'},
-  {value: '4', label: 'Thu'},
-  {value: '5', label: 'Fri'},
-  {value: '6', label: 'Sat'},
-  {value: '7', label: 'Sun'},
+  { value: '1', label: 'Mon' },
+  { value: '2', label: 'Tue' },
+  { value: '3', label: 'Wed' },
+  { value: '4', label: 'Thu' },
+  { value: '5', label: 'Fri' },
+  { value: '6', label: 'Sat' },
+  { value: '7', label: 'Sun' },
 ];
 export const emphasisItems = [
-  {value: '1', label: 'Arms & Shoulders'},
-  {value: '2', label: 'Back & Biceps'},
-  {value: '3', label: 'Chest & Back'},
-  {value: '4', label: 'Chest & Triceps'},
-  {value: '5', label: 'Glutes & Abs'},
-  {value: '6', label: 'Lower Body'},
-  {value: '7', label: 'Upper Body'},
-  {value: '8', label: 'Whole Body'},
+  { value: '1', label: 'Arms & Shoulders' },
+  { value: '2', label: 'Back & Biceps' },
+  { value: '3', label: 'Chest & Back' },
+  { value: '4', label: 'Chest & Triceps' },
+  { value: '5', label: 'Glutes & Abs' },
+  { value: '6', label: 'Lower Body' },
+  { value: '7', label: 'Upper Body' },
+  { value: '8', label: 'Whole Body' },
 ];
 export const adjustDietPlanItems = [
   {
@@ -648,13 +634,13 @@ export const bodyFatData = [
   },
 ];
 export const categoryItem = [
-  {title: 'All'},
-  {title: 'Favorites'},
-  {title: 'Sculp Proteins'},
-  {title: 'Sculp Carbs'},
-  {title: 'Sculp Fats'},
-  {title: 'Common'},
-  {title: 'Package'},
-  {title: 'Custom'},
-  {title: 'Resturants'},
+  { title: 'All' },
+  { title: 'Favorites' },
+  { title: 'Sculp Proteins' },
+  { title: 'Sculp Carbs' },
+  { title: 'Sculp Fats' },
+  { title: 'Common' },
+  { title: 'Package' },
+  { title: 'Custom' },
+  { title: 'Resturants' },
 ];

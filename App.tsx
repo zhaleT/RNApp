@@ -1,11 +1,5 @@
 import React, { useEffect } from 'react';
-import {
-  LogBox,
-  Platform,
-  UIManager,
-  StyleSheet,
-  AppState,
-} from 'react-native';
+import { LogBox, Platform, UIManager, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import AppNavigator from '~/navigation/AppNavigator';
 import { Provider } from 'react-redux';
@@ -55,19 +49,6 @@ function App(): JSX.Element {
       return JSON.parse(JSON.stringify(obj));
     };
   }
-  useEffect(() => {
-    // تست worklet
-    const testWorklet = () => {
-      'worklet';
-      console.log('✅ Worklets working!');
-    };
-
-    try {
-      testWorklet();
-    } catch (error) {
-      console.log('❌ Worklets error:', error);
-    }
-  }, []);
   return (
     <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>

@@ -2,19 +2,20 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { navigate } from '~/navigation/Methods';
 import { useIsFocused } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import GoogleFit from 'react-native-google-fit';
 import { setAllowGoogleFit, setAllowHealthKit } from '~/store/user/userSlice';
-import { scopesGoogleFit } from '~/constants';
 import { RootState } from '~/store';
 import { itemDropdown } from '~/types/home';
 import { userMesocycleModel } from '~/store/userMesocycle/userMesocycleSlice';
 import { userMesocycleDayModel } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import AppleHealthKit from 'react-native-health';
-import { Platform } from 'react-native';
-/* isUpdateWeeklyChekin
-// import {checkInternetAndSync} from '~/functions';
-// import saveData from '~/functions/saveData';
- */
+import {
+  Platform,
+  NativeModules,
+  Alert,
+  PermissionsAndroid,
+} from 'react-native';
+
+// Native Modules
+const { HealthKitBridge, StepCounter } = NativeModules;
 
 export const useHome = () => {
   const dropdownRef = useRef<any>();
@@ -30,6 +31,7 @@ export const useHome = () => {
     useState<boolean>(false);
   const [googleFit, setGoogleFit] = useState<boolean>(false);
   const [stepsCount, setStepsCount] = useState<number>(0);
+
   const { AllowGoogleFit, AllowHealthKit } = useSelector(
     (state: RootState) => state.user.value,
   );
@@ -37,37 +39,239 @@ export const useHome = () => {
   const userMesocycle = useSelector(
     (state: RootState) => state.userMesocycle.value,
   );
+
   const userMesocycleDays = useSelector(
     (state: RootState) => state.userMesocycleDays.value,
   );
 
-  /*codePush
-  // useEffect(() => {
-  //   setSelectWeek(null);
-  //   codePush.sync({
-  //     installMode: codePush.InstallMode.IMMEDIATE,
-  //     updateDialog: {
-  //       appendReleaseDescription: false,
-  //     },
-  //   });
-  //   const backHandler = BackHandler.addEventListener(
-  //     'hardwareBackPress',
-  //     () => true,
-  //   );
-  //   return () => backHandler.remove();
-  // }, []);
-  */
+  // Manual Input
+  const manualInput = useCallback(() => {
+    setShowAllowGoogleFit(false);
+    dispatch(setAllowGoogleFit(false));
+  }, [dispatch]);
+
+  // ==================== iOS HealthKit ====================
+
+  const getHealthKitData = useCallback(async () => {
+    if (Platform.OS !== 'ios' || !HealthKitBridge) {
+      return;
+    }
+
+    try {
+      const steps = await HealthKitBridge.getStepCount();
+      console.log('✅ HealthKit Steps:', steps);
+      setStepsCount(Math.round(steps));
+    } catch (error) {
+      console.error('❌ Error getting HealthKit steps:', error);
+      setStepsCount(0);
+    }
+  }, []);
+
+  // ==================== Android Step Counter ====================
+
+  const getStepCounterSteps = useCallback(async () => {
+    debugger;
+    if (Platform.OS !== 'android' || !StepCounter) {
+      return;
+    }
+
+    try {
+      const steps = await StepCounter.getStepCount();
+      console.log('✅ Step Counter Steps:', steps);
+      setStepsCount(steps);
+    } catch (error) {
+      console.error('❌ Error getting steps from Step Counter:', error);
+    }
+  }, []);
+
+  // ==================== Initialize Health APIs ====================
+  const requestActivityPermission = useCallback(async () => {
+    if (Platform.OS !== 'android') {
+      return true;
+    }
+
+    // Android 10 (API 29) و بالاتر نیاز به runtime permission دارن
+    if (Platform.Version >= 29) {
+      try {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.ACTIVITY_RECOGNITION,
+          {
+            title: 'Activity Permission',
+            message:
+              'This app needs access to your activity data to count your steps.',
+            buttonNeutral: 'Ask Me Later',
+            buttonNegative: 'Cancel',
+            buttonPositive: 'OK',
+          },
+        );
+
+        if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+          console.log('✅ Activity permission granted');
+          return true;
+        } else {
+          console.log('⚠️ Activity permission denied');
+          Alert.alert(
+            'Permission Required',
+            'Step counting requires activity recognition permission.',
+            [{ text: 'OK' }],
+          );
+          return false;
+        }
+      } catch (err) {
+        console.error('❌ Permission error:', err);
+        return false;
+      }
+    }
+
+    // Android 9 و پایین‌تر نیازی به runtime permission ندارن
+    return true;
+  }, []);
+
+  const initializeStepCounter = useCallback(async () => {
+    if (Platform.OS !== 'android' || !StepCounter) {
+      console.log('⚠️ StepCounter not available');
+      return false;
+    }
+
+    try {
+      console.log('🚶 Initializing Step Counter...');
+
+      // ابتدا permission بگیر
+      const hasPermission = await requestActivityPermission();
+      if (!hasPermission) {
+        return false;
+      }
+
+      // چک کن sensor موجوده یا نه
+      const isAvailable = await StepCounter.isAvailable();
+      if (!isAvailable) {
+        console.log('⚠️ Step Counter sensor not available');
+        Alert.alert(
+          'Sensor Not Available',
+          'Your device does not have a step counter sensor.',
+          [{ text: 'OK' }],
+        );
+        return false;
+      }
+
+      console.log('✅ Starting Step Counter...');
+      await StepCounter.startStepCounter();
+
+      // ✅ خودکار true کن
+      dispatch(setAllowGoogleFit(true));
+      return true;
+    } catch (error) {
+      console.error('❌ Step Counter error:', error);
+      Alert.alert('Error', `Could not start step counter: ${error}`);
+      return false;
+    }
+  }, [dispatch, requestActivityPermission]);
+
+  React.useEffect(() => {
+    const initHealth = async () => {
+      if (!isFocused) return;
+
+      // iOS - HealthKit
+      if (Platform.OS === 'ios' && HealthKitBridge) {
+        try {
+          console.log('🏥 Initializing HealthKit...');
+
+          if (AllowHealthKit === null || AllowHealthKit === undefined) {
+            const granted = await HealthKitBridge.requestAuthorization();
+
+            if (granted) {
+              console.log('✅ HealthKit permission granted');
+              dispatch(setAllowHealthKit(true));
+              await getHealthKitData();
+            } else {
+              console.log('⚠️ HealthKit permission denied');
+            }
+          } else if (AllowHealthKit === true) {
+            await getHealthKitData();
+          }
+        } catch (error) {
+          console.error('❌ HealthKit error:', error);
+        }
+      }
+
+      // Android - Step Counter
+      if (Platform.OS === 'android' && StepCounter) {
+        try {
+          // اگه هنوز permission نگرفته، بگیر
+          if (
+            AllowGoogleFit === null ||
+            AllowGoogleFit === undefined ||
+            AllowGoogleFit === false
+          ) {
+            const initialized = await initializeStepCounter();
+            if (initialized) {
+              await getStepCounterSteps();
+            }
+          } else if (AllowGoogleFit === true) {
+            // قبلاً permission گرفته، فقط start کن و data بگیر
+            await StepCounter.startStepCounter();
+            await getStepCounterSteps();
+          }
+        } catch (error) {
+          console.error('❌ Step Counter error:', error);
+        }
+      }
+    };
+
+    initHealth();
+  }, [
+    isFocused,
+    AllowHealthKit,
+    AllowGoogleFit,
+    dispatch,
+    initializeStepCounter,
+    getStepCounterSteps,
+    getHealthKitData,
+  ]);
+
+  // ==================== Auto-refresh ====================
+
+  React.useEffect(() => {
+    if (!isFocused) return;
+
+    let interval: NodeJS.Timeout;
+
+    // iOS auto-refresh
+    if (Platform.OS === 'ios' && AllowHealthKit === true) {
+      interval = setInterval(() => {
+        getHealthKitData();
+      }, 5 * 60 * 1000); // 5 minutes
+    }
+
+    // Android auto-refresh
+    if (Platform.OS === 'android' && AllowGoogleFit === true) {
+      interval = setInterval(() => {
+        getStepCounterSteps();
+      }, 5 * 60 * 1000); // 5 minutes
+    }
+
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [
+    isFocused,
+    AllowHealthKit,
+    AllowGoogleFit,
+    getHealthKitData,
+    getStepCounterSteps,
+  ]);
+
+  // Show permission prompt for Android
   React.useEffect(() => {
     if (AllowGoogleFit == null && Platform.OS === 'android' && isFocused) {
       setShowAllowGoogleFit(true);
     }
   }, [AllowGoogleFit, isFocused]);
 
-  const manualInput = useCallback(() => {
-    setShowAllowGoogleFit(false);
-    dispatch(setAllowGoogleFit(false));
-  }, [dispatch]);
+  // ==================== Mesocycle Data ====================
+
   const isFirstRender = useRef(true);
+
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -75,12 +279,11 @@ export const useHome = () => {
         setActiveMesocycle(userMesocycle);
         const weekDataItems: itemDropdown[] = [
           ...Array(userMesocycle?.weekReload).keys(),
-        ].map(item => {
-          return {
-            label: `Week ${item + 1}`,
-            value: (item + 1).toString(),
-          };
-        });
+        ].map(item => ({
+          label: `Week ${item + 1}`,
+          value: (item + 1).toString(),
+        }));
+
         if (
           weekDataItems &&
           Array.isArray(weekDataItems) &&
@@ -88,9 +291,11 @@ export const useHome = () => {
         ) {
           setWeekData(weekDataItems);
         }
+
         const weekSelected = weekDataItems.find(
           p => p.value === userMesocycle.startWeek.toString(),
         );
+
         setSelectWeek({
           label: `${weekSelected?.label}`,
           value: weekSelected?.value || '',
@@ -102,113 +307,21 @@ export const useHome = () => {
   useEffect(() => {
     isFirstRender.current = true;
   }, [userMesocycle]);
-  // useEffect(() => {
-  //   navigation.addListener('beforeRemove', e => {
-  //     e.preventDefault();
-  //   });
-  // }, [navigation]);
-  const getHealthKitData = useCallback(() => {
-    const startDate = new Date();
-    startDate.setHours(0, 0, 0, 0);
-    const endDate = new Date();
-    const startDateISO = startDate.toISOString();
-    const endDateISO = endDate.toISOString();
-    const options = {
-      startDate: startDateISO,
-      endDate: endDateISO,
-    };
-    AppleHealthKit.getStepCount(options, (err, results) => {
-      if (!err) {
-        setStepsCount(results?.value);
-      }
-    });
-  }, []);
-  const getActivity = useCallback(() => {
-    try {
-      GoogleFit.authorize(scopesGoogleFit).then(res => {
-        if (res.success) {
-          GoogleFit.getDailySteps().then(resGoogle => {
-            const steps = resGoogle.find(
-              p => p.source === 'com.google.android.gms:estimated_steps',
-            )?.steps[0]?.value;
-            steps !== undefined && setStepsCount(steps);
-          });
-        }
-      });
-    } catch (error) {
-      console.log('getActivitySamples error catch', error);
-    }
-  }, []);
-  React.useEffect(() => {
-    if (googleFit && Platform.OS === 'android' && isFocused) {
-      setShowAllowGoogleFit(false);
-      GoogleFit.authorize(scopesGoogleFit).then(res => {
-        if (res.success) {
-          setGoogleFit(false);
-          dispatch(setAllowGoogleFit(true));
-          getActivity();
-        }
-      });
-    }
 
-    if (Platform.OS === 'ios' && isFocused) {
-      // چک کردن که AppleHealthKit موجود هست
-      if (
-        !AppleHealthKit ||
-        typeof AppleHealthKit.initHealthKit !== 'function'
-      ) {
-        console.log('AppleHealthKit not available');
-        return;
-      }
-
-      const permissions = {
-        permissions: {
-          read: [AppleHealthKit.Constants.Permissions.StepCount],
-          write: [],
-        },
-      };
-
-      // اضافه کردن try-catch
-      try {
-        AppleHealthKit.initHealthKit(permissions, (error: string) => {
-          if (error) {
-            console.log('Error initializing HealthKit:', error);
-            return;
-          }
-
-          console.log('HealthKit initialized successfully');
-          dispatch(setAllowHealthKit(true));
-          getHealthKitData();
-        });
-      } catch (err) {
-        console.log('HealthKit initialization failed:', err);
-      }
-    }
-  }, [
-    googleFit,
-    isFocused,
-    AllowHealthKit,
-    dispatch,
-    getActivity,
-    getHealthKitData,
-  ]);
-
+  // Preview workout
   const previewWorkoutScreen = useCallback(
     (item: userMesocycleDayModel) => {
+      const name =
+        item.day === 'Not Lable' || item.day === 'No Label'
+          ? `${selectWeek?.label} - Day ${item?.indexInWeek + 1}`
+          : `${selectWeek?.label} - Day ${item?.indexInWeek + 1} - ${item.day}`;
+
       if (item.start) {
         navigate('WorkoutStack', {
           screen: 'StartedWorkoutRoot',
           params: {
             screen: 'StartedWorkoutScreen',
-            params: {
-              name:
-                item.day === 'Not Lable' || item.day === 'No Label'
-                  ? `${selectWeek?.label} - Day ${item?.indexInWeek + 1} `
-                  : `${selectWeek?.label} - Day ${item?.indexInWeek + 1} - ${
-                      item.day
-                    }`,
-              item: item,
-            },
+            params: { name, item },
           },
         });
       } else {
@@ -216,39 +329,36 @@ export const useHome = () => {
           screen: 'PreviewWorkoutRoot',
           params: {
             screen: 'PreviewWorkoutScreen',
-            params: {
-              previewWorkout: item,
-              fromHome: true,
-              name:
-                item.day === 'Not Lable' || item.day === 'No Label'
-                  ? `${selectWeek?.label} - Day ${item?.indexInWeek + 1} `
-                  : `${selectWeek?.label} - Day ${item?.indexInWeek + 1} - ${
-                      item.day
-                    }`,
-            },
+            params: { previewWorkout: item, fromHome: true, name },
           },
         });
       }
     },
     [selectWeek],
   );
+
+  // Workout list
   useEffect(() => {
     if (selectWeek && isFocused) {
       const playUserMesocycleDays = userMesocycleDays.filter(
         p => p.week.toString() === selectWeek.value && !p.isDelete,
       );
+
       let items = playUserMesocycleDays
         .filter(p => p.endTime == null)
         .sort((a, b) => a.indexInWeek - b.indexInWeek);
+
       items = [
         ...items,
         ...playUserMesocycleDays
           .filter(p => p.endTime)
           .sort((a, b) => a.indexInWeek - b.indexInWeek),
       ];
+
       setListWorkout(items);
     }
   }, [userMesocycle, userMesocycleDays, isFocused, selectWeek]);
+
   return {
     dropdownRef,
     activeMesocycle,

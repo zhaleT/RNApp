@@ -20,12 +20,17 @@ module.exports = {
         }
       }
     ],
-    ['react-native-worklets-core/plugin'],
-    ['react-native-reanimated/plugin', { processNestedWorklets: true, globals: ['__scanCodes'] }]
+    'react-native-worklets-core/plugin', // ✅ باید اول باشد
+    'react-native-reanimated/plugin',     // ✅ بعد از worklets
   ],
   env: {
     production: {
-      plugins: ['transform-remove-console']
+      plugins: [
+        // حذف console فقط برای non-worklet files
+        ['transform-remove-console', {
+          exclude: ['error', 'warn', 'worklet']
+        }]
+      ]
     }
   }
 };

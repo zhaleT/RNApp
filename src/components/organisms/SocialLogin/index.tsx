@@ -1,12 +1,12 @@
-import {StyleSheet, Text, View, Linking, Platform} from 'react-native';
+import { StyleSheet, Text, View, Linking, Platform } from 'react-native';
 import React from 'react';
-import {CustomButton} from '~/components';
-import {AppleSvg, EmailSvg, FaceBookSvg, GoogleSvg} from '~/assets/icons';
-import {scale, verticalScale} from '~/utils/styles';
-import {navigate} from '~/navigation/Methods';
-import {SING_IN_SOCIAL} from '~/services/supabase/auth';
-import {Gstyles} from '~/style/Gstyles';
-import {space_16, space_20, space_32, space_8} from '~/constants';
+import { CustomButton } from '~/components';
+import { AppleSvg, EmailSvg, FaceBookSvg, GoogleSvg } from '~/assets/icons';
+import { scale, verticalScale } from '~/utils/styles';
+import { navigate } from '~/navigation/Methods';
+import { SING_IN_SOCIAL } from '~/services/supabase/auth';
+import { Gstyles } from '~/style/Gstyles';
+import { space_16, space_20, space_32, space_8 } from '~/constants';
 
 interface Props {
   onPress: any;
@@ -14,11 +14,10 @@ interface Props {
 }
 export default function SocialLogin(props: Props) {
   const loginWithFacebook = React.useCallback(async () => {
-    SING_IN_SOCIAL('facebook').then(
-      res =>
-        res &&
-        (Platform.OS == 'ios' ? Linking.canOpenURL(res) : Linking.openURL(res)),
-    );
+    SING_IN_SOCIAL('facebook').then(res => {
+      debugger;
+      res && Platform.OS == 'ios' ? props.setURI(res) : Linking.openURL(res);
+    });
   }, []);
   const appleAuthentice = React.useCallback(async () => {
     SING_IN_SOCIAL('apple').then(res => {
@@ -50,7 +49,7 @@ export default function SocialLogin(props: Props) {
         leftIconComponent={src}
         // height={verticalScale(50)}
         paddingLeftLeftIcon={space_32}
-        textStyle={{fontSize: scale(18)}}
+        textStyle={{ fontSize: scale(18) }}
         styleContainer={{
           marginBottom: verticalScale(space_8),
         }}
@@ -62,7 +61,7 @@ export default function SocialLogin(props: Props) {
       <Text style={[Gstyles.txt_13_Green_100, styles.subTitle]}>
         Already have an account?
       </Text>
-      <View style={{alignItems: 'center'}}>
+      <View style={{ alignItems: 'center' }}>
         <CustomButton
           type="large-primary"
           styleContainer={{

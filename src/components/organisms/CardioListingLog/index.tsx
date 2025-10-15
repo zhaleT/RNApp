@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useCallback} from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   StyleSheet,
   View,
@@ -9,11 +9,11 @@ import {
   Keyboard,
   Platform,
 } from 'react-native';
-import {FormProvider, useForm} from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {useDispatch, useSelector} from 'react-redux';
-import {Colors} from '~/style';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useDispatch, useSelector } from 'react-redux';
+import { Colors } from '~/style';
 import {
   CardioClockSvg,
   NightSvg,
@@ -29,7 +29,7 @@ import {
   CardioEquip,
   SkeletonCardioEquip,
 } from '~/components';
-import {useNetInfo} from '@react-native-community/netinfo';
+import { useNetInfo } from '@react-native-community/netinfo';
 import uuid from 'react-native-uuid';
 import {
   heightSize,
@@ -42,11 +42,11 @@ import {
   timeSelectMonk,
 } from '~/constants';
 import GoogleFit from 'react-native-google-fit';
-import {Gstyles} from '~/style/Gstyles';
-import {scale, verticalScale} from '~/utils/styles';
-import AppleHealthKit from 'react-native-health';
-import {RootState} from '~/store';
-import {Exercise} from '~/types/setsAndReps';
+import { Gstyles } from '~/style/Gstyles';
+import { scale, verticalScale } from '~/utils/styles';
+// import AppleHealthKit from 'react-native-health';
+import { RootState } from '~/store';
+import { Exercise } from '~/types/setsAndReps';
 import {
   saveDataCardioHistoryLogDB,
   syncUserCardioHistory,
@@ -55,7 +55,7 @@ import {
   addCardioHistory,
   userCardioHistoryModel,
 } from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 
 const schema = yup.object().shape({
   cardioMinute: yup
@@ -70,7 +70,7 @@ interface CardioListingLogProps {
 }
 
 const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
-  ({loaded}) => {
+  ({ loaded }) => {
     const netInfo = useNetInfo();
     const dispatch = useDispatch();
     const [selected, setSelected] = useState<Exercise | null>(null);
@@ -79,7 +79,7 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
     const [btnLoading, setBtnLoading] = useState(false);
     const [stepsCount, setStepsCount] = useState(0);
 
-    const {userId, AllowGoogleFit, AllowHealthKit} = useSelector(
+    const { userId, AllowGoogleFit, AllowHealthKit } = useSelector(
       (state: RootState) => state?.user?.value,
     );
     const userCardioHistoryLogs = useSelector(
@@ -114,11 +114,11 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
         startDate: startDateISO,
         endDate: endDateISO,
       };
-      AppleHealthKit.getStepCount(options, (err, results) => {
-        if (!err) {
-          setStepsCount(results?.value || 0);
-        }
-      });
+      // AppleHealthKit.getStepCount(options, (err, results) => {
+      //   if (!err) {
+      //     setStepsCount(results?.value || 0);
+      //   }
+      // });
     }, []);
     useEffect(() => {
       if (Platform.OS === 'android' && AllowGoogleFit) {
@@ -132,7 +132,7 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
       resolver: yupResolver(schema),
       mode: 'onChange',
     });
-    const {handleSubmit, register, formState, setValue, watch} = methods;
+    const { handleSubmit, register, formState, setValue, watch } = methods;
 
     useEffect(() => {
       watch(values => {
@@ -149,7 +149,7 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
       setSelected(null);
     }, [setValue]);
     const saveCardio = useCallback(
-      async (formData: {cardioMinute?: string}) => {
+      async (formData: { cardioMinute?: string }) => {
         setBtnLoading(true);
         const isoString = new Date().toISOString();
         const id = await uuid.v4();
@@ -211,7 +211,8 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
         return (
           <TouchableOpacity
             onPress={() => setSelectTime(selectVal)}
-            style={[styles.timeButtons]}>
+            style={[styles.timeButtons]}
+          >
             {selectTime === selectVal ? <RadioBtnActiveSvg /> : <RadioBtnSvg />}
             <View style={styles.iconStyle}>{children}</View>
             <Text style={[Gstyles.txt_11_Gray_100]}>{title}</Text>
@@ -224,9 +225,9 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
     return (
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <KeyboardAvoidingView behavior={'position'}>
-          <View style={{paddingBottom: verticalScale(heightSize), flex: 1}}>
+          <View style={{ paddingBottom: verticalScale(heightSize), flex: 1 }}>
             <FormProvider {...methods}>
-              <View style={{paddingVertical: verticalScale(space_8)}}>
+              <View style={{ paddingVertical: verticalScale(space_8) }}>
                 {!loaded ? (
                   <SkeletonCardioEquip />
                 ) : (
@@ -241,19 +242,19 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
                     {...register('cardioMinute')}
                     placeholder="Duration"
                     placeholder2="Duration"
-                    {...{formState}}
+                    {...{ formState }}
                     keyboardType="decimal-pad"
                     rightText={'Min'}
-                    leftIcon={true}>
+                    leftIcon={true}
+                  >
                     <CardioClockSvg />
                   </CustomInput>
                 </View>
                 <View style={styles.viewTimer}>
                   {stepsCount ? (
                     <Text
-                      style={Gstyles.txt_16_Gray_100}>{`${stepsCount.toFixed(
-                      0,
-                    )} Steps`}</Text>
+                      style={Gstyles.txt_16_Gray_100}
+                    >{`${stepsCount.toFixed(0)} Steps`}</Text>
                   ) : null}
                 </View>
                 <View style={styles.viewTime}>
@@ -262,13 +263,14 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
                     <Text
                       style={[
                         Gstyles.txt_16_Gray_100,
-                        {color: Colors.RED_500},
-                      ]}>
-                      <Text style={{color: Colors.GRAY_100}}>:</Text>*
+                        { color: Colors.RED_500 },
+                      ]}
+                    >
+                      <Text style={{ color: Colors.GRAY_100 }}>:</Text>*
                     </Text>
                   </Text>
                   <View style={Gstyles.flexDirectionRow}>
-                    <View style={{width: '60%'}}>
+                    <View style={{ width: '60%' }}>
                       <TimeCItem
                         title={timeSelectMonk[1]}
                         selectVal={1}
@@ -280,7 +282,7 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
                         children={<PostWSvg />}
                       />
                     </View>
-                    <View style={{width: '40%'}}>
+                    <View style={{ width: '40%' }}>
                       <TimeCItem
                         title={timeSelectMonk[3]}
                         selectVal={3}

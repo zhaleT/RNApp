@@ -9,7 +9,6 @@ import {
 } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
 import {
   endMesocycleExercisesInMesocycleDay,
-  updateIsGenerateSetsUserMesocycleExercise,
   updateIsGenerateSetsUserMesocycleExercises,
   userMesocycleExercisesModel,
 } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
@@ -19,19 +18,19 @@ import {
 } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
 import * as Sentry from '@sentry/react-native';
 import NetInfo from '@react-native-community/netinfo';
-import {updateEndTimeUserMesocycleExercisesAction} from '~/store/userMesocycleExercises/action';
-import {groupBy} from '~/functions';
-import {itemPump, itemSoreness, txtErrorConnection} from '~/constants';
-import {userCustomExerciseModel} from '~/store/userCustomExercise/userCustomExerciseSlice';
+import { updateEndTimeUserMesocycleExercisesAction } from '~/store/userMesocycleExercises/action';
+import { groupBy } from '~/functions';
+import { itemPump, itemSoreness, txtErrorConnection } from '~/constants';
+import { userCustomExerciseModel } from '~/store/userCustomExercise/userCustomExerciseSlice';
 import uuid from 'react-native-uuid';
-import {updateJsonSetsUserMesocycleDayAction} from '~/store/userMesocycleDays/action';
+import { updateJsonSetsUserMesocycleDayAction } from '~/store/userMesocycleDays/action';
 import {
   insertDataUserSetHistoryLogs,
   updateDatadb,
   updateDatasdb,
 } from '~/services/sqllite/db';
-import {UPDATE_DATA_ID} from '~/services/supabase/getSetData';
-import {table} from '~/services/supabase/tableName';
+import { UPDATE_DATA_ID } from '~/services/supabase/getSetData';
+import { table } from '~/services/supabase/tableName';
 import {
   syncAddUserSetHistoryLogs,
   syncUserMesocycle,
@@ -61,7 +60,7 @@ const updateUserMesocycleDaycCompleteWorkout = async (
   );
   NetInfo.fetch().then(state => {
     if (state.isConnected && state.isInternetReachable) {
-      syncUserMesocycleDay({endTime: endTime}, mesocycleDayCurrentId);
+      syncUserMesocycleDay({ endTime: endTime }, mesocycleDayCurrentId);
     }
   });
 };
@@ -164,7 +163,7 @@ export const addSetsCompleteWorkout = async (
 const syncUserMesocycleDayDb = async (resJsonSets: userMesocycleDayModel[]) => {
   const res = await updateJsonSetsUserMesocycleDayAction(
     resJsonSets?.map(item => {
-      return {jsonSets: item.jsonSets, id: item.id};
+      return { jsonSets: item.jsonSets, id: item.id };
     }),
   );
   if (res.isSuccess) {
@@ -209,7 +208,7 @@ export const completeWorkout = (
     );
     const isSaveDB = false;
     let endTime = Date.now();
-    const newItemDay = {...mesocycleDayCurrent, isSaveDB, endTime};
+    const newItemDay = { ...mesocycleDayCurrent, isSaveDB, endTime };
     dispatch(updateUserMesocycleDay(newItemDay));
     updateUserMesocycleDaycCompleteWorkout(
       mesocycleDayCurrent?.id || '',
@@ -307,7 +306,7 @@ export const completeWorkout = (
             userMesocycleDays,
             userSetHistoryLogs,
             userCustomExercises,
-            {...element, isUniqInWeek},
+            { ...element, isUniqInWeek },
             false,
             userId,
             exerciseAll,
@@ -589,7 +588,7 @@ export const calculationSets = (
           lastWeek: isLastWeek,
           isFirstWeek: isLastWeek
             ? userMesocycleDayEx &&
-              userMesocycleDayEx.indexInWeek <=
+              userMesocycleDayEx.indexInWeek + 1 <=
                 afterAllUserMesocycleExercisesInDayCount
             : false,
         });
@@ -977,7 +976,7 @@ export const calculationSets = (
                 Number(b.weight) - Number(a.weight) ||
                 Number(b.reps) - Number(a.reps),
             )
-            .map((obj, indexSet) => ({...obj, index: indexSet}));
+            .map((obj, indexSet) => ({ ...obj, index: indexSet }));
           sets.push(...orderItems);
         }
       }

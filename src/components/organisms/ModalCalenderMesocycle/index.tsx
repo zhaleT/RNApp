@@ -1,11 +1,11 @@
 // src/components/ModalCalenderMesocycle.tsx
 
-import {StyleSheet, Text, View, TouchableOpacity} from 'react-native';
-import React, {memo} from 'react';
-import {Colors} from '~/style';
-import {CustomButton, ModalMain} from '~/components';
-import {scale, verticalScale} from '~/utils/styles';
-import {CalenderSvg} from '~/assets/icons';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import React, { memo } from 'react';
+import { Colors } from '~/style';
+import { CustomButton, ModalMain } from '~/components';
+import { scale, verticalScale } from '~/utils/styles';
+import { CalenderSvg } from '~/assets/icons';
 import {
   space_12,
   space_20,
@@ -16,8 +16,8 @@ import {
   space_76,
   space_8,
 } from '~/constants';
-import {Gstyles} from '~/style/Gstyles';
-import {calculationRIR} from '~/functions';
+import { Gstyles } from '~/style/Gstyles';
+import { calculationRIR } from '~/functions';
 import {
   DayItemProps,
   WeekItemProps,
@@ -27,11 +27,11 @@ import {
   ModalCalenderMesocycleProps,
   arePropsCalenderEqual,
 } from '~/types/startWorkout';
-import {useMesocycleCalender} from '~/hooks/useStartWrokout';
-import {userMesocycleDayModel} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { useMesocycleCalender } from '~/hooks/useStartWrokout';
+import { userMesocycleDayModel } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
 
 const DayItem = memo(
-  ({day, isActive, isSelected, totalWeeks, onPress}: DayItemProps) => {
+  ({ day, isActive, isSelected, totalWeeks, onPress }: DayItemProps) => {
     const dayLabel =
       day.day === 'Not Lable' || day.day === 'No Label'
         ? `Day ${day.indexInWeek + 1}`
@@ -55,15 +55,17 @@ const DayItem = memo(
                 width: scale(space_76),
                 height: verticalScale(space_52),
               },
-          isSelected && isActive && {backgroundColor: Colors.BLUE_200},
-          !isActive && {backgroundColor: Colors.GRAY_900},
-        ]}>
+          isSelected && isActive && { backgroundColor: Colors.BLUE_200 },
+          !isActive && { backgroundColor: Colors.GRAY_900 },
+        ]}
+      >
         <Text
           style={[
             Gstyles.txt_10_bold_Gray_100,
-            isSelected && isActive && {color: Colors.WHITE},
-            !isActive && {color: Colors.GRAY_400},
-          ]}>
+            isSelected && isActive && { color: Colors.WHITE },
+            !isActive && { color: Colors.GRAY_400 },
+          ]}
+        >
           {dayLabel}
         </Text>
       </TouchableOpacity>
@@ -92,8 +94,9 @@ const WeekItem = memo(
           <Text
             style={[
               Gstyles.txt_11_Gray_400,
-              {marginTop: verticalScale(space_4)},
-            ]}>
+              { marginTop: verticalScale(space_4) },
+            ]}
+          >
             {`${rir} RIR`}
           </Text>
           {days.map((day: userMesocycleDayModel, index: any) => (
@@ -119,7 +122,7 @@ const WeekItem = memo(
   arePropsCalenderEqual.weekItem,
 );
 
-const Header = memo(({userMesocycleName}: HeaderCalenderProps) => (
+const Header = memo(({ userMesocycleName }: HeaderCalenderProps) => (
   <View style={styles.header}>
     <Text style={[Gstyles.txt_16_Green_100]}>{userMesocycleName}</Text>
     <CalenderSvg size="17" />
@@ -142,18 +145,20 @@ const WeekControls = memo(
             style={[
               styles.viewPlus,
               disabledMinus
-                ? {backgroundColor: Colors.GRAY_800}
-                : {backgroundColor: Colors.GRAY_600},
+                ? { backgroundColor: Colors.GRAY_800 }
+                : { backgroundColor: Colors.GRAY_600 },
             ]}
             onPress={onMinusWeek}
-            disabled={disabledMinus}>
+            disabled={disabledMinus}
+          >
             <Text
               style={[
                 styles.txtIcon,
                 disabledMinus
-                  ? {color: Colors.GRAY_500}
-                  : {color: Colors.GRAY_100},
-              ]}>
+                  ? { color: Colors.GRAY_500 }
+                  : { color: Colors.GRAY_100 },
+              ]}
+            >
               -
             </Text>
           </TouchableOpacity>
@@ -161,18 +166,20 @@ const WeekControls = memo(
             style={[
               styles.viewPlus,
               disabledPlus
-                ? {backgroundColor: Colors.GRAY_800}
-                : {backgroundColor: Colors.GRAY_600},
+                ? { backgroundColor: Colors.GRAY_800 }
+                : { backgroundColor: Colors.GRAY_600 },
             ]}
             onPress={onPlusWeek}
-            disabled={disabledPlus}>
+            disabled={disabledPlus}
+          >
             <Text
               style={[
                 styles.txtIcon,
                 disabledPlus
-                  ? {color: Colors.GRAY_500}
-                  : {color: Colors.GRAY_100},
-              ]}>
+                  ? { color: Colors.GRAY_500 }
+                  : { color: Colors.GRAY_100 },
+              ]}
+            >
               +
             </Text>
           </TouchableOpacity>
@@ -182,22 +189,24 @@ const WeekControls = memo(
   ),
 );
 
-const RemoveWeekModal = memo(({onCancel, onConfirm}: RemoveWeekModalProps) => (
-  <View style={styles.modalContainer}>
-    <Text style={[Gstyles.header_20_Green_100, styles.headerTitle]}>
-      Remove week
-    </Text>
-    <Text style={[Gstyles.txt_16_Gray_100, styles.subTitle]}>
-      If you proceed, your final accumulation week will be deleted and you will
-      lose any customizations you have made.
-    </Text>
-    <View style={styles.btnContainer}>
-      <CustomButton type="small-tertiary" text="Cancel" onPress={onCancel} />
-      <View style={{width: scale(24)}} />
-      <CustomButton type="small-primary" text="OK" onPress={onConfirm} />
+const RemoveWeekModal = memo(
+  ({ onCancel, onConfirm }: RemoveWeekModalProps) => (
+    <View style={styles.modalContainer}>
+      <Text style={[Gstyles.header_20_Green_100, styles.headerTitle]}>
+        Remove week
+      </Text>
+      <Text style={[Gstyles.txt_16_Gray_100, styles.subTitle]}>
+        If you proceed, your final accumulation week will be deleted and you
+        will lose any customizations you have made.
+      </Text>
+      <View style={styles.btnContainer}>
+        <CustomButton type="small-tertiary" text="Cancel" onPress={onCancel} />
+        <View style={{ width: scale(24) }} />
+        <CustomButton type="small-primary" text="OK" onPress={onConfirm} />
+      </View>
     </View>
-  </View>
-));
+  ),
+);
 
 const ModalContent: React.FC<ModalCalenderMesocycleProps> = ({
   show,
@@ -242,7 +251,7 @@ const ModalContent: React.FC<ModalCalenderMesocycleProps> = ({
                   }
                   days={userMesocycleDays
                     .filter(
-                      (day: {userMesocycleId: string; week: number}) =>
+                      (day: { userMesocycleId: string; week: number }) =>
                         day.userMesocycleId === userMesocycle.id &&
                         day.week === index + 1,
                     )
@@ -291,7 +300,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     flexDirection: 'row',
-    width: '100%',
+    width: '85%',
   },
   viewItem: {
     borderRadius: 5,

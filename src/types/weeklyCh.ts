@@ -4,7 +4,7 @@ import {
   CameraDeviceFormat,
   FrameProcessor,
 } from 'react-native-vision-camera';
-import {dietModel} from '~/store/diet/dietSlice';
+import { dietModel } from '~/store/diet/dietSlice';
 
 export interface ProgressBarProps {
   step: number;

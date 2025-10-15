@@ -8,10 +8,10 @@ import {
   ImageBackground,
   Platform,
 } from 'react-native';
-import {Camera} from 'react-native-vision-camera';
+import { Camera } from 'react-native-vision-camera';
 import IonIcon from 'react-native-vector-icons/Ionicons';
-import {BlurView} from '@react-native-community/blur';
-import {Colors} from '~/style';
+import { BlurView } from '@react-native-community/blur';
+import { Colors } from '~/style';
 import SimpleLineIcons from 'react-native-vector-icons/SimpleLineIcons';
 import {
   backOverlay,
@@ -26,12 +26,12 @@ import {
   space_56,
   space_60,
 } from '~/constants';
-import {CameraSwitchSvg} from '~/assets/icons';
-import {scale, verticalScale, fontFamily} from '~/utils/styles';
-import {TwoOption} from '~/components';
-import {useCamera} from './hook';
-import {memo} from 'react';
-import {CameraProps, ViewCameraProps} from '~/types/weeklyCh';
+import { CameraSwitchSvg } from '~/assets/icons';
+import { scale, verticalScale, fontFamily } from '~/utils/styles';
+import { TwoOption } from '~/components';
+import { useCamera } from './hook';
+import { memo } from 'react';
+import { CameraProps, ViewCameraProps } from '~/types/weeklyCh';
 
 const ViewCamera = memo(
   ({
@@ -44,7 +44,8 @@ const ViewCamera = memo(
     onInitialized,
     format,
     frameProcessor,
-  }: ViewCameraProps) => {
+  }: // frameProcessor,
+  ViewCameraProps) => {
     if (device != null && hasPermission && isActive && counter >= 0) {
       return (
         <Camera
@@ -74,7 +75,7 @@ const StatusBarBlurBackground = memo(() => {
     />
   );
 });
-const ViewTimer = memo(({counter}: {counter: string}) => {
+const ViewTimer = memo(({ counter }: { counter: string }) => {
   return (
     <View style={styles.circle1}>
       <View style={styles.circle}>
@@ -108,8 +109,10 @@ const CameraScreen: React.FC<CameraProps> = memo(
       torch,
       setTorch,
       setIsCameraInitialized,
-    } = useCamera({_for, onConfirm, auto, cameraPosition, setCameraPosition});
-
+    } = useCamera({ _for, onConfirm, auto, cameraPosition, setCameraPosition });
+    // if (!device || !hasPermission || !isActive) {
+    //   return null;
+    // }
     return (
       <View style={styles.container}>
         <ViewCamera
@@ -123,21 +126,24 @@ const CameraScreen: React.FC<CameraProps> = memo(
           format={format}
           frameProcessor={frameProcessor}
         />
+
         <StatusBarBlurBackground />
         <>
           <View
             style={[
               styles.insideContainer,
               Platform.OS == 'ios'
-                ? {height: verticalScale(130)}
-                : {height: verticalScale(100)},
-            ]}>
+                ? { height: verticalScale(130) }
+                : { height: verticalScale(100) },
+            ]}
+          >
             <TouchableHighlight
               style={styles.btnBox}
               onPress={() => {
                 backCamera();
                 setIsCameraInitialized(true);
-              }}>
+              }}
+            >
               <SimpleLineIcons
                 name="arrow-left"
                 color={Colors.WHITE}
@@ -159,7 +165,8 @@ const CameraScreen: React.FC<CameraProps> = memo(
             />
             <TouchableHighlight
               style={styles.btnBox}
-              onPress={() => setTorch(!torch)}>
+              onPress={() => setTorch(!torch)}
+            >
               <IonIcon
                 name={torch ? 'flash' : 'flash-off'}
                 color="white"
@@ -178,7 +185,8 @@ const CameraScreen: React.FC<CameraProps> = memo(
                   : _for === 'front'
                   ? frontOverlay
                   : sideOverlay
-              }>
+              }
+            >
               {auto && counter > 0 && <ViewTimer counter={counter + ''} />}
             </ImageBackground>
           </View>
@@ -186,11 +194,12 @@ const CameraScreen: React.FC<CameraProps> = memo(
             <View
               style={[
                 styles.view,
-                {flexDirection: 'row'},
+                { flexDirection: 'row' },
                 images?.filter((p: string) => p !== '').length > 1 && {
                   paddingLeft: scale(space_28),
                 },
-              ]}>
+              ]}
+            >
               {images
                 ?.filter((p: string) => p !== '')
                 .map((item, index) => {
@@ -205,7 +214,7 @@ const CameraScreen: React.FC<CameraProps> = memo(
                         },
                       ]}
                       resizeMode="contain"
-                      source={{uri: item}}
+                      source={{ uri: item }}
                     />
                   );
                 })}
@@ -215,7 +224,8 @@ const CameraScreen: React.FC<CameraProps> = memo(
                 <TouchableHighlight
                   onPress={() => onMediaCaptured()}
                   style={styles.captureBtn}
-                  underlayColor={'grey'}>
+                  underlayColor={'grey'}
+                >
                   <View style={styles.viewBox}></View>
                 </TouchableHighlight>
               )}
@@ -223,7 +233,8 @@ const CameraScreen: React.FC<CameraProps> = memo(
             <View style={styles.view}>
               <TouchableHighlight
                 onPress={onFlipCameraPressed}
-                style={styles.btnBox}>
+                style={styles.btnBox}
+              >
                 <CameraSwitchSvg />
               </TouchableHighlight>
             </View>

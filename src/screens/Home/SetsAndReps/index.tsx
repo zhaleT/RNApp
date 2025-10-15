@@ -145,7 +145,7 @@ const SetsAndRepsScreen: React.FC<{
                 {Number(userMesocycle?.weekReload) ===
                 Number(activeUserMesocycleDays?.week)
                   ? `Deload - Day ${
-                      activeUserMesocycleDays?.indexInWeek || 0 + 1
+                      (activeUserMesocycleDays?.indexInWeek || 0) + 1
                     }`
                   : `Week ${activeUserMesocycleDays?.week} - Day ${
                       (activeUserMesocycleDays?.indexInWeek || 0) + 1

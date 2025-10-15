@@ -1,5 +1,5 @@
-import {StyleSheet, Text, View} from 'react-native';
-import React, {memo} from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import React, { memo } from 'react';
 import {
   ListExercise,
   SkeletonExercises,
@@ -15,21 +15,27 @@ import {
   ImageBackground,
   SkipWorkout,
 } from '~/components';
-import {scale, verticalScale} from '~/utils/styles';
-import {space_16, space_4, space_60, space_8} from '~/constants';
-import {CalenderSvg, ErrorWrnSvg} from '~/assets/icons';
-import {TouchableOpacity} from 'react-native';
-import {useStartWorkoutData} from '~/hooks/useStartWrokout';
+import { scale, verticalScale } from '~/utils/styles';
+import { space_16, space_4, space_60, space_8 } from '~/constants';
+import { CalenderSvg, ErrorWrnSvg } from '~/assets/icons';
+import { TouchableOpacity } from 'react-native';
+import { useStartWorkoutData } from '~/hooks/useStartWrokout';
 import {
   ItemStartWorkout,
   ListExerciseProps,
   WorkoutScreenProps,
 } from '~/types/startWorkout';
-import {userMesocycleDayModel} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {Gstyles} from '~/style/Gstyles';
+import { userMesocycleDayModel } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { Gstyles } from '~/style/Gstyles';
 
 const Header = memo(
-  ({title, onCalendarPress}: {title: string; onCalendarPress: () => void}) => (
+  ({
+    title,
+    onCalendarPress,
+  }: {
+    title: string;
+    onCalendarPress: () => void;
+  }) => (
     <HeaderComponent
       isBack={true}
       namePage={title}
@@ -37,7 +43,8 @@ const Header = memo(
       component={
         <TouchableOpacity
           onPress={onCalendarPress}
-          style={{marginHorizontal: scale(space_4)}}>
+          style={{ marginHorizontal: scale(space_4) }}
+        >
           <CalenderSvg />
         </TouchableOpacity>
       }
@@ -97,7 +104,7 @@ const ExerciseList = memo(
 );
 
 const StartedWorkoutScreen: React.FC<WorkoutScreenProps> = memo(
-  ({route}) => {
+  ({ route }) => {
     const {
       userMesocycleDayCurrent,
       setShowModalCalender,
@@ -140,11 +147,12 @@ const StartedWorkoutScreen: React.FC<WorkoutScreenProps> = memo(
     return (
       <ImageBackground>
         <TouchableOpacity
-          style={{flex: 1, width: '100%'}}
+          style={{ flex: 1, width: '100%' }}
           onPress={() => {
             setExerciseIdMove && setExerciseIdMove(null);
             setDraggingIndex(null);
-          }}>
+          }}
+        >
           <Header
             title={getHeaderTitle()}
             onCalendarPress={() => setShowModalCalender(true)}
@@ -188,7 +196,7 @@ const StartedWorkoutScreen: React.FC<WorkoutScreenProps> = memo(
           )}
           <View style={styles.bottomButtonContainer}>
             {feedbackExercise.length > 0 && (
-              <View style={{flexDirection: 'row'}}>
+              <View style={{ flexDirection: 'row' }}>
                 <ErrorWrnSvg />
                 <Text style={styles.txtError}>
                   Some exercises are missing feedbacks
@@ -218,7 +226,8 @@ const StartedWorkoutScreen: React.FC<WorkoutScreenProps> = memo(
                     userMesocycleDayCurrent?.endTime == null && {
                       marginBottom: verticalScale(space_60),
                     },
-                ]}>
+                ]}
+              >
                 <OptionsExercise
                   show={loaded && !options.show}
                   addExercise={() => {
