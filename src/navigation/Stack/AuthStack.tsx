@@ -20,7 +20,7 @@ export type AuthStackParamList = {
   LoggedScreen: undefined;
   ConfirmPassScreen: undefined;
   SignUpEmailScreen: undefined;
-  FetchDataScreen: undefined;
+  FetchDataScreen: { changeUser?: boolean };
 };
 export default function AuthStack() {
   const { userId } = useSelector((state: any) => state.user.value);

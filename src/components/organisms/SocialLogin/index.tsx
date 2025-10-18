@@ -15,7 +15,6 @@ interface Props {
 export default function SocialLogin(props: Props) {
   const loginWithFacebook = React.useCallback(async () => {
     SING_IN_SOCIAL('facebook').then(res => {
-      debugger;
       res && Platform.OS == 'ios' ? props.setURI(res) : Linking.openURL(res);
     });
   }, []);

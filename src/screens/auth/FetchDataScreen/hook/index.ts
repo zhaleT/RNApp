@@ -12,10 +12,10 @@ import {
   insertDataWeeklyChekin,
   syncAllData,
 } from '~/services/sqllite/db';
-import React, {useReducer, useState} from 'react';
-import {replace} from '~/navigation/Methods';
-import {useSelector, useDispatch} from 'react-redux';
-import {useNetInfo} from '@react-native-community/netinfo';
+import React, { useReducer, useState } from 'react';
+import { replace } from '~/navigation/Methods';
+import { useSelector, useDispatch } from 'react-redux';
+import { useNetInfo } from '@react-native-community/netinfo';
 import {
   setIsSyncDataVersionVer,
   setEquipmentsVer,
@@ -23,31 +23,31 @@ import {
   setWorkoutPlan_womanVer,
   setExercise_allVer,
 } from '~/store/dataVersion/dataVersionSlice';
-import {getDataVersionAction} from '~/store/dataVersion/action';
-import {getEquipmentsAction} from '~/store/equipments/action';
-import {getUserCardioHistoryAction} from '~/store/userCardioHistoryLogs/action';
-import {getUserSetHistoryLogsAction} from '~/store/userSetHistoryLogs/action';
-import {getWeeklyChekinAction} from '~/store/weeklyChekin/action';
-import {getOnboardingDietAction} from '~/store/onboardingDiet/action';
-import {getDietAction} from '~/store/diet/action';
-import {getComboAction} from '~/store/combo/action';
-import {store} from '~/store';
-import {getUserFavFoodAction} from '~/store/favFood/action';
-import {getUserCustomFoodAction} from '~/store/customFoodTemp/action';
-import {getWorkoutPlan_MenAction} from '~/store/workoutPlans_Men/action';
-import {getWorkoutPlan_WomanAction} from '~/store/workoutPlans_Woman/action';
-import {getExercises_AllAction} from '~/store/Exercises_All/action';
-import {getUserMesocycleAction} from '~/store/userMesocycle/action';
-import {getUserMesocycleDaysAction} from '~/store/userMesocycleDays/action';
-import {getUserMesocycleExercisesAction} from '~/store/userMesocycleExercises/action';
-import {getUserAction} from '~/store/user/action';
-import {setIsOnboarding} from '~/store/user/userSlice';
-import {useIsFocused} from '@react-navigation/native';
-import {filterDate, table} from '~/services/supabase/tableName';
-import {getUserCustomExerciseAction} from '~/store/userCustomExercise/action';
-import {updateCurrentUserMesocycleDays} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {updateCurrentUserMesocycleExercises} from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
-import {updateCurrentSets} from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
+import { getDataVersionAction } from '~/store/dataVersion/action';
+import { getEquipmentsAction } from '~/store/equipments/action';
+import { getUserCardioHistoryAction } from '~/store/userCardioHistoryLogs/action';
+import { getUserSetHistoryLogsAction } from '~/store/userSetHistoryLogs/action';
+import { getWeeklyChekinAction } from '~/store/weeklyChekin/action';
+import { getOnboardingDietAction } from '~/store/onboardingDiet/action';
+import { getDietAction } from '~/store/diet/action';
+import { getComboAction } from '~/store/combo/action';
+import { store } from '~/store';
+import { getUserFavFoodAction } from '~/store/favFood/action';
+import { getUserCustomFoodAction } from '~/store/customFoodTemp/action';
+import { getWorkoutPlan_MenAction } from '~/store/workoutPlans_Men/action';
+import { getWorkoutPlan_WomanAction } from '~/store/workoutPlans_Woman/action';
+import { getExercises_AllAction } from '~/store/Exercises_All/action';
+import { getUserMesocycleAction } from '~/store/userMesocycle/action';
+import { getUserMesocycleDaysAction } from '~/store/userMesocycleDays/action';
+import { getUserMesocycleExercisesAction } from '~/store/userMesocycleExercises/action';
+import { getUserAction } from '~/store/user/action';
+import { setIsOnboarding } from '~/store/user/userSlice';
+import { RouteProp, useIsFocused, useRoute } from '@react-navigation/native';
+import { filterDate, table } from '~/services/supabase/tableName';
+import { getUserCustomExerciseAction } from '~/store/userCustomExercise/action';
+import { updateCurrentUserMesocycleDays } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { updateCurrentUserMesocycleExercises } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
+import { updateCurrentSets } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
 import {
   setCardioHistoryVer,
   setOnboardingDietVer,
@@ -62,8 +62,17 @@ import {
   setUserSettingsVer,
   setWeeklyChekinVer,
 } from '~/store/dataUserVersion/dataUserVersionSlice';
+import { AuthStackParamList } from '~/navigation/Stack/AuthStack';
+
+type FetchDataScreenRouteProp = RouteProp<
+  AuthStackParamList,
+  'FetchDataScreen'
+>;
 
 export default function index() {
+  const route = useRoute<FetchDataScreenRouteProp>();
+
+  const changeUser = route?.params?.changeUser;
   const isFocused = useIsFocused();
   const dispatch = useDispatch();
   const netInfo = useNetInfo();
@@ -71,7 +80,7 @@ export default function index() {
   const [isOffline, setOfflineStatus] = useState(false);
   const [persent, setPersent] = useState(0);
 
-  const {userId} = useSelector((state: any) => state.user.value);
+  const { userId } = useSelector((state: any) => state.user.value);
   const isSaveDBUser = useSelector((state: any) => state.user.isSaveDB);
   ////// new
   const cardioLogs = useSelector(
@@ -129,7 +138,7 @@ export default function index() {
         syncing?: boolean;
       },
     ) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       isOfflineSync: false,
@@ -185,13 +194,13 @@ export default function index() {
         !Event.syncing &&
         !!(netInfo.isConnected && netInfo.isInternetReachable)
       ) {
-        updateEvent({isOfflineSync: false, syncing: true});
+        updateEvent({ isOfflineSync: false, syncing: true });
         fetchDataVersion();
       } else if (
         netInfo.isConnected == false &&
         netInfo.isInternetReachable == false
       ) {
-        updateEvent({isOfflineSync: true});
+        updateEvent({ isOfflineSync: true });
       }
     }
   }, [isSyncDataVersionVer, netInfo, Event.syncing]);
@@ -457,7 +466,8 @@ export default function index() {
     });
   }
   async function getUserSetting() {
-    if (isSaveDBUser) {
+    debugger;
+    if (isSaveDBUser && changeUser === undefined) {
       await store.dispatch(getUserAction(userId)).then(res => {
         dispatch(setUserSettingsVer(true));
       });
@@ -471,6 +481,7 @@ export default function index() {
     workoutPlan_woman: number;
     exercise_all: number;
   }) {
+    debugger;
     if (!userCardioHistory_Ver) {
       await userCardioHistory();
     }
@@ -528,7 +539,7 @@ export default function index() {
         fetchAllData(res.payload.data[0]);
         syncAllData();
       } else {
-        updateEvent({isOfflineSync: true});
+        updateEvent({ isOfflineSync: true });
       }
     });
   }
@@ -581,5 +592,5 @@ export default function index() {
     userSetHistoryLogs_Var,
     userCustomExercises_Var,
   ]);
-  return {persent, isOffline, setOfflineStatus};
+  return { persent, isOffline, setOfflineStatus };
 }

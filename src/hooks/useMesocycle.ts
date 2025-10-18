@@ -1,7 +1,13 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {goBack, navigate, navigationRef} from '~/navigation/Methods';
-import {useDispatch, useSelector} from 'react-redux';
-import {useIsFocused} from '@react-navigation/native';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { goBack, navigate, navigationRef } from '~/navigation/Methods';
+import { useDispatch, useSelector } from 'react-redux';
+import { useIsFocused } from '@react-navigation/native';
 import {
   getDatadb,
   insertDataUserMesocycleDays,
@@ -12,17 +18,17 @@ import {
   updateDatadb,
   updateDatasdb,
 } from '~/services/sqllite/db';
-import {table} from '~/services/supabase/tableName';
+import { table } from '~/services/supabase/tableName';
 import {
   addAndUpdateUserMesocycle,
   userMesocycleModel,
 } from '~/store/userMesocycle/userMesocycleSlice';
-import {useNetInfo} from '@react-native-community/netinfo';
+import { useNetInfo } from '@react-native-community/netinfo';
 import {
   updateCurrentUserMesocycleExercises,
   userMesocycleExercisesModel,
 } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 import {
   updateCurrentSets,
   userSetHistoryLogsModel,
@@ -31,8 +37,8 @@ import {
   updateCurrentUserMesocycleDays,
   userMesocycleDayModel,
 } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {RootState} from '~/store';
-import {FlatList} from 'react-native';
+import { RootState } from '~/store';
+import { FlatList } from 'react-native';
 import {
   CreateMesocycleItemProps,
   CreateMesocycleProps,
@@ -46,12 +52,17 @@ import {
   UserMesocyclesItem,
   WorkoutPlanType,
 } from '~/types/mesocycle';
-import {checkInternetAndSync, groupBy, initializeSets, Sets} from '~/functions';
-import {daysMasocycle, emphasisItems, groupMasocycle} from '~/constants';
-import {setUserMesocycleDarft} from '~/store/userMesocycleDraft/userMesocycleDraftSlice';
+import {
+  checkInternetAndSync,
+  groupBy,
+  initializeSets,
+  Sets,
+} from '~/functions';
+import { daysMasocycle, emphasisItems, groupMasocycle } from '~/constants';
+import { setUserMesocycleDarft } from '~/store/userMesocycleDraft/userMesocycleDraftSlice';
 import uuid from 'react-native-uuid';
 import moment from 'moment';
-import {userCustomExerciseModel} from '~/store/userCustomExercise/userCustomExerciseSlice';
+import { userCustomExerciseModel } from '~/store/userCustomExercise/userCustomExerciseSlice';
 import {
   syncDeletedUserMesocycle,
   syncDeletedUserMesocycleDays,
@@ -89,7 +100,7 @@ export const useMesocycle = () => {
   const userMesocycleExercises = useSelector(
     (state: RootState) => state.userMesocycleExercises.value,
   );
-  const {userId} = useSelector((state: RootState) => state.user.value);
+  const { userId } = useSelector((state: RootState) => state.user.value);
   // React.useEffect(() => {
   //   checkInternetAndSync();
   // }, [route]);
@@ -219,7 +230,7 @@ export const useMesocycle = () => {
         }
       }
 
-      const newItem = {...item, isSaveDB: false, start: !item.start};
+      const newItem = { ...item, isSaveDB: false, start: !item.start };
       if (!userMesocycle || userMesocycle.id === item.id || !item.start) {
         const currentUserMesocycleDays = await getDatadb(
           `${table.userMesocycleDays}`,
@@ -249,7 +260,7 @@ export const useMesocycle = () => {
       );
 
       if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncUserMesocycleStart({start: true}, item.id, userId);
+        syncUserMesocycleStart({ start: true }, item.id, userId);
       }
       // if (netInfo.isConnected && netInfo.isInternetReachable) {
       //   syncAllData();
@@ -288,7 +299,7 @@ export const useMesocycle = () => {
         } else {
           const name = nameItem;
           const isSaveDB = false;
-          const newItem = {...item, name, isSaveDB};
+          const newItem = { ...item, name, isSaveDB };
           if (userMesocycle?.id === item.id) {
             dispatch(addAndUpdateUserMesocycle(newItem));
           }
@@ -298,7 +309,7 @@ export const useMesocycle = () => {
             [newItem.name, 0, newItem.id],
           );
           if (netInfo.isConnected && netInfo.isInternetReachable) {
-            syncUserMesocycle({name: newItem.name}, newItem.id);
+            syncUserMesocycle({ name: newItem.name }, newItem.id);
           }
           setShowEditNameMesocycle(false);
           getData();
@@ -438,7 +449,7 @@ export const usePlanMesocycle = () => {
   const userCustomExercises = useSelector(
     (state: RootState) => state.userCustomExercise.value,
   );
-  const {sex} = useSelector((state: RootState) => state.user.value);
+  const { sex } = useSelector((state: RootState) => state.user.value);
   const checkDisable = useMemo(() => {
     if (plan === 2 && selecteUserMesocycles === '') {
       return true;
@@ -512,6 +523,7 @@ export const usePlanMesocycle = () => {
         workoutPlansM.length > 0 &&
         exercisesAll.length > 0
       ) {
+        debugger;
         const present =
           plan === 0
             ? planHandCrafted?.selectedPerWeekItem.toString()
@@ -549,7 +561,7 @@ export const usePlanMesocycle = () => {
                 : 0;
             } else {
               const daysMasocycleItem = daysMasocycleItems.find(
-                (p: {label: string}) =>
+                (p: { label: string }) =>
                   p.label === itemsArr[itemsArr.length - 1].day,
               );
               currentDayKey = daysMasocycleItem
@@ -607,11 +619,12 @@ export const usePlanMesocycle = () => {
             (element: userMesocycleDayModel, index: number) => {
               const itemsUserMesocycleExercises = userMesocycleExercises
                 .filter(
-                  (p: {userMesocycleDayId: string}) =>
+                  (p: { userMesocycleDayId: string }) =>
                     p.userMesocycleDayId === element.id,
                 )
                 .sort(
-                  (a: {index: number}, b: {index: number}) => a.index - b.index,
+                  (a: { index: number }, b: { index: number }) =>
+                    a.index - b.index,
                 );
               itemsUserMesocycleExercises?.forEach(
                 (itemEx: userMesocycleExercisesModel, indexEx: number) => {
@@ -636,12 +649,13 @@ export const usePlanMesocycle = () => {
           const beforUserMesocycles = userMesocycles.find(
             p => p.id === present,
           );
+          debugger;
           navigate('CreateMesocycleDaysRoot', {
             screen: 'CreateMesocycleDaysScreen',
             params: {
               plan: plan,
               present: present,
-              perWeekStyle: beforUserMesocycles?.perWeekStyle,
+              perWeekStyle: beforUserMesocycles?.name,
               day: '',
               items: itemsArr,
             },
@@ -680,7 +694,7 @@ export const usePlanMesocycle = () => {
       (userMesocycle
         ? [...userMesocycles, userMesocycle]
         : userMesocycles
-      ).filter((p: {isDelete: any}) => !p.isDelete).length > 0
+      ).filter((p: { isDelete: any }) => !p.isDelete).length > 0
     );
   }, [routes, userMesocycle, userMesocycles]);
   const isSideBar = useMemo(() => {
@@ -688,7 +702,7 @@ export const usePlanMesocycle = () => {
       (userMesocycle
         ? [...userMesocycles, userMesocycle]
         : userMesocycles
-      ).filter((p: {isDelete: any}) => !p.isDelete).length > 0
+      ).filter((p: { isDelete: any }) => !p.isDelete).length > 0
     );
   }, [userMesocycle, userMesocycles]);
   const clickMesocycleDraft = useCallback(() => {
@@ -702,10 +716,12 @@ export const usePlanMesocycle = () => {
       (element: userMesocycleDayModel, index: number) => {
         const itemsUserMesocycleExercises = userMesocycleExercises
           .filter(
-            (p: {userMesocycleDayId: string}) =>
+            (p: { userMesocycleDayId: string }) =>
               p.userMesocycleDayId === element.id,
           )
-          .sort((a: {index: number}, b: {index: number}) => a.index - b.index);
+          .sort(
+            (a: { index: number }, b: { index: number }) => a.index - b.index,
+          );
         itemsUserMesocycleExercises?.forEach(
           (item: userMesocycleExercisesModel, indexEx: number) => {
             const exercise = [...exercisesAll, ...userCustomExercises].find(
@@ -760,7 +776,7 @@ export const usePlanMesocycle = () => {
 export const useCreateMesocycle = (route: CreateMesocycleProps) => {
   const isFocused = useIsFocused();
   const netInfo = useNetInfo();
-  const {present, plan, perWeekStyle, items} = route;
+  const { present, plan, perWeekStyle, items } = route;
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(false);
   const [saveMesocycles, setSaveMesocycles] = useState(false);
@@ -789,7 +805,9 @@ export const useCreateMesocycle = (route: CreateMesocycleProps) => {
     (state: any) => state.userMesocycle.value,
   );
 
-  const {isOnboarding, userId} = useSelector((state: any) => state.user.value);
+  const { isOnboarding, userId } = useSelector(
+    (state: any) => state.user.value,
+  );
   const userCustomExercises = useSelector(
     (state: any) => state.userCustomExercise.value,
   );
@@ -851,14 +869,14 @@ export const useCreateMesocycle = (route: CreateMesocycleProps) => {
         ...newDataWithoutDay
           .filter(p => p.indexDay > showDeleteMesocycle.item.items[0].indexDay)
           .map(item => {
-            return {...item, indexDay: item.indexDay - 1};
+            return { ...item, indexDay: item.indexDay - 1 };
           }),
       ];
       setDayItems(newData.sort((a, b) => a.id - b.id));
     } else {
       deleteItemExercise(showDeleteMesocycle.item.id);
     }
-    setShowDeleteMesocycle({item: null, show: false, isDay: true});
+    setShowDeleteMesocycle({ item: null, show: false, isDay: true });
   }, [
     dayItems,
     deleteItemExercise,
@@ -868,7 +886,7 @@ export const useCreateMesocycle = (route: CreateMesocycleProps) => {
     showDeleteMesocycle.item?.items,
   ]);
   const addExercises = useCallback(
-    ({itemsVal, idItem, exist}: MesocycleProps) => {
+    ({ itemsVal, idItem, exist }: MesocycleProps) => {
       let newItems = exist ? dayItems.filter(p => p.id !== idItem) : dayItems;
       const value = dayItems.find(p => p.id === idItem);
       const groupDay = groupBy(newItems, 'indexDay');
@@ -907,7 +925,7 @@ export const useCreateMesocycle = (route: CreateMesocycleProps) => {
         const startId = Number(Number(indexDay) + 1 + '1');
         groupDayRes[indexDay].forEach((itemRes, idx) => {
           // Create a new object to avoid modifying the original
-          const newItem = {...itemRes};
+          const newItem = { ...itemRes };
           newItem.id = startId + idx;
           result.push(newItem);
         });
@@ -1278,7 +1296,7 @@ export const useCreateMesocycle = (route: CreateMesocycleProps) => {
           itemsDay = [...otherItems, ...newItems];
         }
         setDayItems(
-          itemsDay.sort((a: {id: number}, b: {id: number}) => a.id - b.id),
+          itemsDay.sort((a: { id: number }, b: { id: number }) => a.id - b.id),
         );
       }
     },
@@ -1301,7 +1319,7 @@ export const useCreateMesocycle = (route: CreateMesocycleProps) => {
       return [...acc, ...itemsData];
     }, []);
     const newDatasSort = datasSort.sort(
-      (a: {id: number}, b: {id: number}) => a.id - b.id,
+      (a: { id: number }, b: { id: number }) => a.id - b.id,
     );
     setDayItems(newDatasSort);
   }, []);

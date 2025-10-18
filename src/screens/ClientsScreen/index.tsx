@@ -1,5 +1,5 @@
-import React, {memo, useCallback, useEffect, useState} from 'react';
-import {Text, StyleSheet, View, Alert} from 'react-native';
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import { Text, StyleSheet, View } from 'react-native';
 import {
   heightSize,
   historyEmp,
@@ -8,9 +8,9 @@ import {
   space_56,
   txtErrorConnection,
 } from '~/constants';
-import {scale, verticalScale} from '~/utils/styles';
+import { scale, verticalScale } from '~/utils/styles';
 import FastImage from 'react-native-fast-image';
-import {navigate} from '~/navigation/Methods';
+import { navigate } from '~/navigation/Methods';
 import {
   HeaderComponent,
   BlurViewHeader,
@@ -18,19 +18,19 @@ import {
   SkeletonMesocycle,
   ClientsCard,
 } from '~/components';
-import {Gstyles} from '~/style/Gstyles';
-import {addAndUpdateUserMesocycle} from '~/store/userMesocycle/userMesocycleSlice';
-import {RootState, store} from '~/store';
-import {useDispatch, useSelector} from 'react-redux';
+import { Gstyles } from '~/style/Gstyles';
+import { addAndUpdateUserMesocycle } from '~/store/userMesocycle/userMesocycleSlice';
+import { RootState, store } from '~/store';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   getUserAccessArantsByGrantedToId,
   getUserAction,
   revokeUserAccessArants,
   setUserDataAction,
 } from '~/store/user/action';
-import {emptyAllTables} from '~/services/sqllite/db';
-import {removeCombotAgo} from '~/store/combo/comboSlice';
-import {removeCustomFavFood} from '~/store/customFoodTemp/customFoodTempSlice';
+import { emptyAllTables } from '~/services/sqllite/db';
+import { removeCombotAgo } from '~/store/combo/comboSlice';
+import { removeCustomFavFood } from '~/store/customFoodTemp/customFoodTempSlice';
 import {
   setCardioHistoryVer,
   setWeeklyChekinVer,
@@ -46,17 +46,18 @@ import {
   setUserCustomExercisesVer,
   setRestDataVer,
 } from '~/store/dataUserVersion/dataUserVersionSlice';
-import {deletedataVersion} from '~/store/dataVersion/dataVersionSlice';
-import {deleteDiet} from '~/store/diet/dietSlice';
-import {deleteFavFood} from '~/store/favFood/favFoodSlice';
-import {deleteOnboardingDiet} from '~/store/onboardingDiet/onboardingDietSlice';
-import {deleteCardioHistory} from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
-import {updateCurrentUserMesocycleDays} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {setUserMesocycleDarft} from '~/store/userMesocycleDraft/userMesocycleDraftSlice';
-import {updateCurrentUserMesocycleExercises} from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
-import {updateCurrentSets} from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
-import {deleteWeeklyChekin} from '~/store/weeklyChekin/weeklyChekinSlice';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
+import { deletedataVersion } from '~/store/dataVersion/dataVersionSlice';
+import { deleteDiet } from '~/store/diet/dietSlice';
+import { deleteFavFood } from '~/store/favFood/favFoodSlice';
+import { deleteOnboardingDiet } from '~/store/onboardingDiet/onboardingDietSlice';
+import { deleteCardioHistory } from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
+import { updateCurrentUserMesocycleDays } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { setUserMesocycleDarft } from '~/store/userMesocycleDraft/userMesocycleDraftSlice';
+import { updateCurrentUserMesocycleExercises } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
+import { updateCurrentSets } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
+import { deleteWeeklyChekin } from '~/store/weeklyChekin/weeklyChekinSlice';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { updateUser, updateUserForClient } from '~/store/user/userSlice';
 
 interface userAccessGrantsProsp {
   id: string;
@@ -89,7 +90,7 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
           ? userSetting.userId
           : userSetting.coacheId;
 
-      const {data, error} = await getUserAccessArantsByGrantedToId(
+      const { data, error } = await getUserAccessArantsByGrantedToId(
         currentUserId,
       );
       if (error?.message === txtErrorConnection) {
@@ -114,40 +115,51 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
   useEffect(() => {
     fetchAccessibleAccounts();
   }, [fetchAccessibleAccounts]);
-  const changeUser = useCallback(async () => {
-    await emptyAllTables();
-    // dispatch(deleteInfoUser());
-    dispatch(deleteCardioHistory());
-    dispatch(deleteWeeklyChekin());
-    dispatch(deletedataVersion());
-    dispatch(removeCustomFavFood());
-    dispatch(addAndUpdateUserMesocycle(null));
-    dispatch(updateCurrentUserMesocycleDays([]));
-    dispatch(updateCurrentUserMesocycleExercises([]));
-    dispatch(updateCurrentSets([]));
-    dispatch(deleteOnboardingDiet());
-    dispatch(deleteDiet());
-    dispatch(removeCombotAgo());
-    dispatch(deleteFavFood());
-    dispatch(setCardioHistoryVer(false));
-    dispatch(setWeeklyChekinVer(false));
-    dispatch(setOnboardingDietVer(false));
-    dispatch(setUserFavFoodVer(false));
-    dispatch(setUserCustomFoodVer(false));
-    dispatch(setUserComboVer(false));
-    dispatch(setUserMesocycleVer(false));
-    dispatch(setUserMesocycleDaysVer(false));
-    dispatch(setUserMesocycleExercisesVer(false));
-    dispatch(setUserSetHistoryLogsVer(false));
-    dispatch(setUserSettingsVer(false));
-    dispatch(setUserCustomExercisesVer(false));
-    dispatch(setUserMesocycleDarft(null));
-    dispatch(setRestDataVer());
-
-    navigate('AuthStack', {
-      screen: 'FetchDataScreen',
-    });
-  }, [dispatch]);
+  const changeUser = useCallback(
+    async isSameUser => {
+      await emptyAllTables();
+      // dispatch(deleteInfoUser());
+      dispatch(deleteCardioHistory());
+      dispatch(deleteWeeklyChekin());
+      dispatch(deletedataVersion());
+      dispatch(removeCustomFavFood());
+      dispatch(addAndUpdateUserMesocycle(null));
+      dispatch(updateCurrentUserMesocycleDays([]));
+      dispatch(updateCurrentUserMesocycleExercises([]));
+      dispatch(updateCurrentSets([]));
+      dispatch(deleteOnboardingDiet());
+      dispatch(deleteDiet());
+      dispatch(removeCombotAgo());
+      dispatch(deleteFavFood());
+      dispatch(setCardioHistoryVer(false));
+      dispatch(setWeeklyChekinVer(false));
+      dispatch(setOnboardingDietVer(false));
+      dispatch(setUserFavFoodVer(false));
+      dispatch(setUserCustomFoodVer(false));
+      dispatch(setUserComboVer(false));
+      dispatch(setUserMesocycleVer(false));
+      dispatch(setUserMesocycleDaysVer(false));
+      dispatch(setUserMesocycleExercisesVer(false));
+      dispatch(setUserSetHistoryLogsVer(false));
+      dispatch(setUserSettingsVer(false));
+      dispatch(setUserCustomExercisesVer(false));
+      dispatch(setUserMesocycleDarft(null));
+      dispatch(setRestDataVer());
+      if (isSameUser) {
+        navigate('AuthStack', {
+          screen: 'FetchDataScreen',
+          params: {
+            changeUser: true,
+          },
+        });
+      } else {
+        navigate('AuthStack', {
+          screen: 'FetchDataScreen',
+        });
+      }
+    },
+    [dispatch],
+  );
   const handleRevokeAccess = useCallback(
     async (id: string) => {
       try {
@@ -195,21 +207,21 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
           coacheEmail: coacheEmail,
         };
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const {AllowGoogleFit, AllowHealthKit, isDelete, ...rest} = newUser;
+        const { AllowGoogleFit, AllowHealthKit, isDelete, ...rest } = newUser;
+        dispatch(updateUserForClient(rest));
+        // const getUser = await store.dispatch(setUserDataAction(rest));
 
-        const getUser = await store.dispatch(setUserDataAction(rest));
-
-        if (getUser?.payload?.error?.message === txtErrorConnection) {
-          dispatch(
-            setAlertMsg({
-              aType: 'danger',
-              txtResultSave:
-                'Oops! Looks like your device is not connected to the Internet.',
-            }),
-          );
-          return;
-        }
-        await changeUser();
+        // if (getUser?.payload?.error?.message === txtErrorConnection) {
+        //   dispatch(
+        //     setAlertMsg({
+        //       aType: 'danger',
+        //       txtResultSave:
+        //         'Oops! Looks like your device is not connected to the Internet.',
+        //     }),
+        //   );
+        //   return;
+        // }
+        await changeUser(true);
       }
     },
     [changeUser, dispatch, userSetting.email, userSetting.userId],
@@ -233,31 +245,32 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
       return;
     }
     if (resUser?.payload?.data?.length > 0) {
-      const newUser = {
-        ...resUser?.payload?.data[0],
-        coacheId: null,
-        coacheEmail: '',
-      };
+      // const newUser = {
+      //   ...userSetting,
+      //   coacheId: null,
+      //   coacheEmail: '',
+      // };
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const {AllowGoogleFit, AllowHealthKit, isDelete, ...rest} = newUser;
+      const { AllowGoogleFit, AllowHealthKit, ...rest } =
+        resUser?.payload?.data[0];
 
-      const getUser = await store.dispatch(setUserDataAction(rest));
-
-      if (getUser?.payload?.error?.message === txtErrorConnection) {
-        dispatch(
-          setAlertMsg({
-            aType: 'danger',
-            txtResultSave:
-              'Oops! Looks like your device is not connected to the Internet.',
-          }),
-        );
-        return;
-      }
-      if (getUser?.payload?.isSuccess) {
-        await changeUser();
-      }
+      // const getUser = await store.dispatch(setUserDataAction(rest));
+      dispatch(updateUserForClient(rest));
+      // if (getUser?.payload?.error?.message === txtErrorConnection) {
+      //   dispatch(
+      //     setAlertMsg({
+      //       aType: 'danger',
+      //       txtResultSave:
+      //         'Oops! Looks like your device is not connected to the Internet.',
+      //     }),
+      //   );
+      //   return;
+      // }
+      // if (getUser?.payload?.isSuccess) {
+      await changeUser(true);
     }
-  }, [changeUser, dispatch, userSetting.coacheId, userSetting.userId]);
+    // }
+  }, [changeUser, dispatch, userSetting]);
 
   return (
     <ImageBackground>
@@ -276,7 +289,8 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
                   {
                     marginTop: verticalScale(space_40 + heightSize),
                   },
-                ]}>
+                ]}
+              >
                 <FastImage
                   style={styles.imageStyle}
                   resizeMode={FastImage.resizeMode.contain}

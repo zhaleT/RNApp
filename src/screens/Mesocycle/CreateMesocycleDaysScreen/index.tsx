@@ -1,5 +1,5 @@
-import {StyleSheet, View, Text} from 'react-native';
-import React, {memo} from 'react';
+import { StyleSheet, View, Text } from 'react-native';
+import React, { memo } from 'react';
 import {
   CustomButton,
   CreateMesocycle,
@@ -12,11 +12,11 @@ import {
   DeleteMesocycle,
   ImageBackground,
 } from '~/components';
-import {goBack} from '~/navigation/Methods';
-import {space_16, space_8} from '~/constants';
-import {Gstyles} from '~/style/Gstyles';
-import {verticalScale} from '~/utils/styles';
-import {useCreateMesocycle} from '~/hooks/useMesocycle';
+import { goBack } from '~/navigation/Methods';
+import { space_16, space_8 } from '~/constants';
+import { Gstyles } from '~/style/Gstyles';
+import { verticalScale } from '~/utils/styles';
+import { useCreateMesocycle } from '~/hooks/useMesocycle';
 import {
   DraggedItemProps,
   MesocycleListProps,
@@ -52,7 +52,7 @@ const ViewCard = memo(
         changeDay(item, val);
       }}
       addMasocycleGroup={(id: number) => {
-        setShowMoreMuscle({id: id, show: true});
+        setShowMoreMuscle({ id: id, show: true });
       }}
       loading={loading}
       changeSortItem={changeSortItem}
@@ -62,7 +62,7 @@ const ViewCard = memo(
       progressions={progressions}
       preview={plan === 3}
       addDay={() => {
-        setShowMoreMuscle({show: true, id: 0});
+        setShowMoreMuscle({ show: true, id: 0 });
       }}
     />
   ),
@@ -80,8 +80,8 @@ const ViewCard = memo(
     );
   },
 );
-const CreateMesocycleDaysScreen: React.FC<{route: any}> = memo(
-  ({route}) => {
+const CreateMesocycleDaysScreen: React.FC<{ route: any }> = memo(
+  ({ route }) => {
     const {
       userMesocycleActive,
       plan,
@@ -116,7 +116,7 @@ const CreateMesocycleDaysScreen: React.FC<{route: any}> = memo(
       changeDay,
       isSaveMesocycles,
     } = useCreateMesocycle(
-      route.params.plan !== undefined ? route.params : route.params.params,
+      route?.params?.plan !== undefined ? route?.params : route?.params?.params,
     );
 
     return (
@@ -125,7 +125,8 @@ const CreateMesocycleDaysScreen: React.FC<{route: any}> = memo(
           isBack={true}
           child={
             <View
-              style={[Gstyles.CenterContent, {top: verticalScale(space_8)}]}>
+              style={[Gstyles.CenterContent, { top: verticalScale(space_8) }]}
+            >
               <Text style={Gstyles.txt_18_Gray_100}>
                 {plan === 3 && route?.params.nameMesocycle
                   ? route?.params.nameMesocycle
@@ -246,7 +247,7 @@ const CreateMesocycleDaysScreen: React.FC<{route: any}> = memo(
               clicExercise(val, showMoreMuscle.id, false, false, null);
             }}
             showMoreMuscle={showMoreMuscle.show}
-            close={() => setShowMoreMuscle({show: false, id: 0})}
+            close={() => setShowMoreMuscle({ show: false, id: 0 })}
           />
         )}
         {udpateStartDay && (

@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setupURLPolyfill } from 'react-native-url-polyfill';
 import Config from 'react-native-config';
 setupURLPolyfill();
-const supabaseUrl = Config.API_URL as string;
+const supabaseUrl = Config.API_URL_LIFTLOGIC as string;
 const supabaseAnonKey = Config.REACT_APP_SUPABASE_SECRET_KEY as string;
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {

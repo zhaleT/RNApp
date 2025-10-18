@@ -1,4 +1,4 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import {
   signInAction,
   getUserAction,
@@ -68,6 +68,9 @@ export const userSlice = createSlice({
   name: 'user',
   initialState,
   reducers: {
+    updateUserForClient: (state, action) => {
+      state.value = action.payload;
+    },
     updateUser: (state, action) => {
       state.value = action.payload;
       state.isSaveDB = false;
@@ -168,5 +171,6 @@ export const {
   updateUser,
   setIsOnboarding,
   deleteInfoUser,
+  updateUserForClient,
 } = userSlice.actions;
 export default userSlice.reducer;
