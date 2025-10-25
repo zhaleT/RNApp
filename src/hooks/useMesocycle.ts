@@ -1228,24 +1228,25 @@ export const useCreateMesocycle = (route: CreateMesocycleProps) => {
               syncAllData();
             }
             setTimeout(() => {
-              if (!isOnboarding) {
-                navigate('DietStack', {
-                  screen: 'OnBoardingScreenStep1',
+              // if (!isOnboarding) {
+              //   navigate('DietStack', {
+              //     screen: 'OnBoardingScreenStep1',
+              //   });
+              // } else
+              //  {
+              if (!userMesocycleActive) {
+                navigate('HomeStack', {
+                  screen: 'HomeRoot',
+                  params: {
+                    screen: 'HomeScreen',
+                  },
                 });
               } else {
-                if (!userMesocycleActive) {
-                  navigate('HomeStack', {
-                    screen: 'HomeRoot',
-                    params: {
-                      screen: 'HomeScreen',
-                    },
-                  });
-                } else {
-                  navigate('MesocycleRoot', {
-                    screen: 'MesocycleScreen',
-                  });
-                }
+                navigate('MesocycleRoot', {
+                  screen: 'MesocycleScreen',
+                });
               }
+              // }
             }, 500);
           }
           setTimeout(() => {

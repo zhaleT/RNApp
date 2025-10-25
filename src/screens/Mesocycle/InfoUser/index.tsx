@@ -1,9 +1,14 @@
-import {StyleSheet, Text, View, TouchableOpacity} from 'react-native';
-import React, {useReducer} from 'react';
-import {scale, verticalScale} from '~/utils/styles';
-import {Colors} from '~/style';
-import {RadioBtnActiveSvg, RadioBtnSvg} from '~/assets/icons';
-import {CustomButton, ImageBackground, HeaderComponent} from '~/components';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import React, { useReducer, useState } from 'react';
+import { scale, verticalScale } from '~/utils/styles';
+import { Colors } from '~/style';
+import { RadioBtnActiveSvg, RadioBtnSvg } from '~/assets/icons';
+import {
+  CustomButton,
+  ImageBackground,
+  HeaderComponent,
+  ModalWorkoutDiet,
+} from '~/components';
 import {
   space_4,
   space_8,
@@ -12,19 +17,20 @@ import {
   heightSize,
   space_40,
 } from '~/constants';
-import {navigate} from '~/navigation/Methods';
-import {useSelector, useDispatch} from 'react-redux';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {updateUser} from '~/store/user/userSlice';
-import {Gstyles} from '~/style/Gstyles';
+import { navigate } from '~/navigation/Methods';
+import { useSelector, useDispatch } from 'react-redux';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { updateUser } from '~/store/user/userSlice';
+import { Gstyles } from '~/style/Gstyles';
 import WheelPicker from '@quidone/react-native-wheel-picker';
-import {syncUserSetting} from '~/functions/saveDataOther';
+import { syncUserSetting } from '~/functions/saveDataOther';
 
 export default function InfoUser() {
   const dispatch = useDispatch();
   const netInfo = useNetInfo();
   const userMesocycle = useSelector((state: any) => state.userMesocycle.value);
   const userSetting = useSelector((state: any) => state?.user?.value);
+  const [showModal, setShowModal] = useState(false);
   const [Event, updateEvent] = useReducer(
     (
       prev: {
@@ -44,7 +50,7 @@ export default function InfoUser() {
         height?: string;
       },
     ) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       sex: userSetting.sex != null ? userSetting.sex : '0',
@@ -73,7 +79,8 @@ export default function InfoUser() {
           style={[styles.goalButtons]}
           onPress={() => {
             changeValue(value, goalIn);
-          }}>
+          }}
+        >
           <View style={styles.goalContainer}>
             {(goalIn == 1 ? Event.sex.toString() : Event.unit.toString()) ==
             value ? (
@@ -89,8 +96,9 @@ export default function InfoUser() {
                       fontSize: scale(sizeTitle),
                       paddingLeft: scale(space_4),
                     }
-                  : {fontSize: scale(sizeTitle), paddingLeft: scale(space_8)},
-              ]}>
+                  : { fontSize: scale(sizeTitle), paddingLeft: scale(space_8) },
+              ]}
+            >
               {textTitle + ''}
             </Text>
           </View>
@@ -101,9 +109,9 @@ export default function InfoUser() {
   );
   const changeValue = React.useCallback((value, goalIn) => {
     if (goalIn == 1) {
-      updateEvent({sex: value});
+      updateEvent({ sex: value });
     } else if (goalIn == 2) {
-      updateEvent({unit: value, heightTall: value == 0 ? '4’' : '121'});
+      updateEvent({ unit: value, heightTall: value == 0 ? '4’' : '121' });
     }
   }, []);
   React.useEffect(() => {
@@ -124,39 +132,40 @@ export default function InfoUser() {
       mu == '1'
         ? parseFloat(Event.heightTall) / 30.48
         : parseFloat(Event.heightTall.split('’').join('.'));
-    dispatch(updateUser({...userSetting, sex, mu, heightTall}));
+    dispatch(updateUser({ ...userSetting, sex, mu, heightTall }));
     updateEvent({
       isSaveDBItem: true,
     });
-    if (userMesocycle) {
-      if (!userSetting.isOnboarding)
-        navigate('DietStack', {
-          screen: 'OnBoardingScreenStep1',
-        });
-      else
-        navigate('HomeStack', {
-          screen: 'HomeRoot',
-          params: {
-            screen: 'HomeScreen',
-          },
-        });
-    } else
-      navigate('MesocycleStack', {
-        screen: 'PlanMesocycleRoot',
-        params: {
-          screen: 'PlanMesocycleScreen',
-        },
-      });
-  }, [Event.sex, Event.unit, Event.heightTall, netInfo, userSetting]);
+    setShowModal(true);
+    // if (userMesocycle) {
+    //   if (!userSetting.isOnboarding)
+    //     navigate('DietStack', {
+    //       screen: 'OnBoardingScreenStep1',
+    //     });
+    //   else
+    //     navigate('HomeStack', {
+    //       screen: 'HomeRoot',
+    //       params: {
+    //         screen: 'HomeScreen',
+    //       },
+    //     });
+    // } else
+    //   navigate('MesocycleStack', {
+    //     screen: 'PlanMesocycleRoot',
+    //     params: {
+    //       screen: 'PlanMesocycleScreen',
+    //     },
+    //   });
+  }, [Event.sex, Event.unit, Event.heightTall, dispatch, userSetting]);
   const itemsHeight =
     Event.unit == '1'
-      ? Array.from({length: 243 - 121 + 1}, (_, i) => i + 121)
-      : Array.from({length: 8 + 1}, (_, i) => i / 10 + 4).map(item => {
+      ? Array.from({ length: 243 - 121 + 1 }, (_, i) => i + 121)
+      : Array.from({ length: 8 + 1 }, (_, i) => i / 10 + 4).map(item => {
           return item.toString().indexOf('.') > 0
             ? item.toString().split('.').join('’') + '”'
             : item.toString() + '’';
         });
-  let newItemsHeight: {value: string; label: string}[] = [];
+  let newItemsHeight: { value: string; label: string }[] = [];
   itemsHeight.forEach(item => {
     newItemsHeight.push({
       label: item.toString(),
@@ -169,14 +178,15 @@ export default function InfoUser() {
         style={{
           flex: 1,
           width: '100%',
-        }}>
+        }}
+      >
         <HeaderComponent
           isBack={false}
           namePage={'Mesocycle'}
           sideBar={false}
         />
         <View style={styles.main}>
-          <View style={{width: '100%'}}>
+          <View style={{ width: '100%' }}>
             <Text style={[Gstyles.txt_16_bold_Gray_100, styles.titleH]}>
               what’s your gender?
             </Text>
@@ -195,7 +205,7 @@ export default function InfoUser() {
               />
             </View>
           </View>
-          <View style={{width: '100%', marginTop: verticalScale(space_20)}}>
+          <View style={{ width: '100%', marginTop: verticalScale(space_20) }}>
             <Text style={[Gstyles.txt_16_bold_Gray_100, styles.titleH]}>
               Unit Measurement:
             </Text>
@@ -224,7 +234,8 @@ export default function InfoUser() {
                 updateEvent({
                   showHeight: true,
                 });
-              }}>
+              }}
+            >
               <Text style={[Gstyles.txt_16_Green_100, styles.txt]}>
                 {Event.height.toString() ?? Event.heightTall.toString()}
               </Text>
@@ -235,7 +246,7 @@ export default function InfoUser() {
               <WheelPicker
                 data={newItemsHeight}
                 value={Event.height?.toString()}
-                onValueChanged={({item: {value}}) => {
+                onValueChanged={({ item: { value } }) => {
                   updateEvent({
                     height: value,
                   });
@@ -251,7 +262,7 @@ export default function InfoUser() {
                   styleContainer={[styles.center]}
                   type="small-tertiary"
                   text={'Cancel'}
-                  onPress={() => updateEvent({showHeight: false})}
+                  onPress={() => updateEvent({ showHeight: false })}
                   width={140}
                 />
                 <CustomButton
@@ -259,7 +270,7 @@ export default function InfoUser() {
                   type="small-primary"
                   text={'Confirm'}
                   onPress={() =>
-                    updateEvent({showHeight: false, heightTall: Event.height})
+                    updateEvent({ showHeight: false, heightTall: Event.height })
                   }
                   width={140}
                 />
@@ -278,11 +289,31 @@ export default function InfoUser() {
           />
         </View>
       )}
+      {showModal && (
+        <ModalWorkoutDiet
+          show={showModal}
+          workout={() => {
+            setShowModal(false);
+            navigate('MesocycleStack', {
+              screen: 'PlanMesocycleRoot',
+              params: {
+                screen: 'PlanMesocycleScreen',
+              },
+            });
+          }}
+          workoutDiet={() => {
+            setShowModal(false);
+            navigate('DietStack', {
+              screen: 'OnBoardingScreenStep1',
+            });
+          }}
+        />
+      )}
     </ImageBackground>
   );
 }
 const styles = StyleSheet.create({
-  main: {flex: 1, marginTop: verticalScale(heightSize), alignItems: 'center'},
+  main: { flex: 1, marginTop: verticalScale(heightSize), alignItems: 'center' },
   titleH: {
     marginLeft: scale(space_16),
   },

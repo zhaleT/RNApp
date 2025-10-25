@@ -1,29 +1,29 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-import {useForm} from 'react-hook-form';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {persistor, RootState, store} from '~/store';
-import {setUserDataAction, signOutAction} from '~/store/user/action';
-import {navigate} from '~/navigation/Methods';
-import {deleteCardioHistory} from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
-import {updateCurrentSets} from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
-import {deleteWeeklyChekin} from '~/store/weeklyChekin/weeklyChekinSlice';
-import {deletedataVersion} from '~/store/dataVersion/dataVersionSlice';
-import {removeCustomFavFood} from '~/store/customFoodTemp/customFoodTempSlice';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { persistor, RootState, store } from '~/store';
+import { setUserDataAction, signOutAction } from '~/store/user/action';
+import { navigate } from '~/navigation/Methods';
+import { deleteCardioHistory } from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
+import { updateCurrentSets } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
+import { deleteWeeklyChekin } from '~/store/weeklyChekin/weeklyChekinSlice';
+import { deletedataVersion } from '~/store/dataVersion/dataVersionSlice';
+import { removeCustomFavFood } from '~/store/customFoodTemp/customFoodTempSlice';
 import {
   changeProfileData,
   deleteInfoUser,
   userModel,
 } from '~/store/user/userSlice';
-import {addAndUpdateUserMesocycle} from '~/store/userMesocycle/userMesocycleSlice';
-import {updateCurrentUserMesocycleDays} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {updateCurrentUserMesocycleExercises} from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
-import {deleteOnboardingDiet} from '~/store/onboardingDiet/onboardingDietSlice';
-import {deleteDiet} from '~/store/diet/dietSlice';
-import {removeCombotAgo} from '~/store/combo/comboSlice';
-import {deleteFavFood} from '~/store/favFood/favFoodSlice';
-import {emptyAllTables, syncAllData} from '~/services/sqllite/db';
+import { addAndUpdateUserMesocycle } from '~/store/userMesocycle/userMesocycleSlice';
+import { updateCurrentUserMesocycleDays } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { updateCurrentUserMesocycleExercises } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
+import { deleteOnboardingDiet } from '~/store/onboardingDiet/onboardingDietSlice';
+import { deleteDiet } from '~/store/diet/dietSlice';
+import { removeCombotAgo } from '~/store/combo/comboSlice';
+import { deleteFavFood } from '~/store/favFood/favFoodSlice';
+import { emptyAllTables, syncAllData } from '~/services/sqllite/db';
 import {
   setCardioHistoryVer,
   setWeeklyChekinVer,
@@ -39,16 +39,16 @@ import {
   setUserCustomExercisesVer,
   setRestDataVer,
 } from '~/store/dataUserVersion/dataUserVersionSlice';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import NetInfo, {useNetInfo} from '@react-native-community/netinfo';
-import {setUserMesocycleDarft} from '~/store/userMesocycleDraft/userMesocycleDraftSlice';
-import {saveChangeProfile} from '~/functions/saveDataOther';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import NetInfo, { useNetInfo } from '@react-native-community/netinfo';
+import { setUserMesocycleDarft } from '~/store/userMesocycleDraft/userMesocycleDraftSlice';
+import { saveChangeProfile } from '~/functions/saveDataOther';
 
 const schema = yup.object().shape({
   Height: yup.string().matches(/^\d+(\.\d)?\d*$/, 'Must be only digits'),
 });
 export const useProfile = () => {
-  const {isConnected, isInternetReachable} = useNetInfo();
+  const { isConnected, isInternetReachable } = useNetInfo();
   const dispatch = useDispatch();
   const [edit, sEdit] = useState(false);
   const [logoutM, setLogoutM] = useState(false);
@@ -65,7 +65,7 @@ export const useProfile = () => {
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState, setValue, getValues} = methods;
+  const { handleSubmit, register, formState, setValue, getValues } = methods;
   const isFirstLoaded = useRef(false);
 
   const logOut = useCallback(async () => {
@@ -145,7 +145,7 @@ export const useProfile = () => {
   }, [cancelSave, edit]);
 
   const SaveSettings = useCallback(
-    async (formData: {Height: string}) => {
+    async (formData: { Height: string }) => {
       const Answer = {
         mu: '0',
         heightTall: '',
@@ -284,7 +284,8 @@ export const useProfile = () => {
   const deleteAccountOnPress = useCallback(async () => {
     setDeleteAccount(false);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const {AllowGoogleFit, AllowHealthKit, ...rest} = userSetting;
+    const { AllowGoogleFit, AllowHealthKit, coacheId, coacheEmail, ...rest } =
+      userSetting;
     const newUser = {
       ...rest,
       userId: userSetting?.userId,

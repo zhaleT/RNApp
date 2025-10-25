@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Text, StyleSheet, View } from 'react-native';
 import {
@@ -206,7 +207,7 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
           coacheId: coacheId,
           coacheEmail: coacheEmail,
         };
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
         const { AllowGoogleFit, AllowHealthKit, isDelete, ...rest } = newUser;
         dispatch(updateUserForClient(rest));
         // const getUser = await store.dispatch(setUserDataAction(rest));
@@ -251,7 +252,7 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
       //   coacheEmail: '',
       // };
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { AllowGoogleFit, AllowHealthKit, ...rest } =
+      const { AllowGoogleFit, AllowHealthKit, coacheId, coacheEmail, ...rest } =
         resUser?.payload?.data[0];
 
       // const getUser = await store.dispatch(setUserDataAction(rest));

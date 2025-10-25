@@ -1,25 +1,38 @@
-import {FlatList, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import React, {memo, useCallback, useEffect, useState} from 'react';
-import {CustomButton, CustomInput} from '~/components';
-import {scale, verticalScale} from '~/utils/styles';
-import {Colors} from '~/style';
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import { CustomButton, CustomInput } from '~/components';
+import { scale, verticalScale } from '~/utils/styles';
+import { Colors } from '~/style';
 import Modal from 'react-native-modal';
-import {BlurView} from '@react-native-community/blur';
-import {useDispatch, useSelector} from 'react-redux';
-import {RootState} from '~/store';
-import {FormProvider, useForm} from 'react-hook-form';
+import { BlurView } from '@react-native-community/blur';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '~/store';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {AddCircle, TrashSvg} from '~/assets/icons';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { AddCircle, TrashSvg } from '~/assets/icons';
 import {
   getUserAccessArantsByOwnerId,
   getUserByShareCodeAction,
   revokeUserAccessArants,
   setUserAccessArants,
 } from '~/store/user/action';
-import {Gstyles} from '~/style/Gstyles';
-import {space_20, space_8, space_12, txtErrorConnection} from '~/constants';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
+import { Gstyles } from '~/style/Gstyles';
+import {
+  space_20,
+  space_8,
+  space_12,
+  txtErrorConnection,
+  space_36,
+  space_28,
+} from '~/constants';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 
 interface CoachesProps {
   show: boolean;
@@ -48,7 +61,7 @@ const Coaches: React.FC<CoachesProps> = memo(
       resolver: yupResolver(schema),
       mode: 'onChange',
     });
-    const {register, formState} = methods;
+    const { register, formState } = methods;
     const [add, showAdd] = useState(false);
     const [isClickAdd, setIsClickAdd] = useState(false);
 
@@ -63,7 +76,7 @@ const Coaches: React.FC<CoachesProps> = memo(
       try {
         const ownerId = userSetting.userId;
 
-        const {data, error} = await getUserAccessArantsByOwnerId(ownerId);
+        const { data, error } = await getUserAccessArantsByOwnerId(ownerId);
 
         if (error?.message === txtErrorConnection) {
           dispatch(
@@ -103,18 +116,18 @@ const Coaches: React.FC<CoachesProps> = memo(
           revoked: false,
           revoked_at: null,
         };
-        const {data, error} = await setUserAccessArants(input);
+        const { data, error } = await setUserAccessArants(input);
 
         return data
-          ? {data: data, isSuccess: true}
-          : {error: error, isSuccess: false};
+          ? { data: data, isSuccess: true }
+          : { error: error, isSuccess: false };
       },
       [userSetting.userId],
     );
     const handleGrantAccess = useCallback(async () => {
       try {
         setIsClickAdd(true);
-        const {data: userData, error: userError} =
+        const { data: userData, error: userError } =
           await getUserByShareCodeAction(parseInt(shareCode, 10));
         if (userError?.message === txtErrorConnection) {
           dispatch(
@@ -192,7 +205,8 @@ const Coaches: React.FC<CoachesProps> = memo(
           animationOut={'bounceOut'}
           animationInTiming={150}
           animationOutTiming={75}
-          style={styles.mainModal}>
+          style={styles.mainModal}
+        >
           <View style={Gstyles.shadowL2T1}>
             <View
               style={[
@@ -200,7 +214,8 @@ const Coaches: React.FC<CoachesProps> = memo(
                   backgroundColor: Colors.WHITE,
                 },
                 Gstyles.shadowL1T1,
-              ]}>
+              ]}
+            >
               {!add ? (
                 <>
                   <View style={styles.mainContainer}>
@@ -213,10 +228,10 @@ const Coaches: React.FC<CoachesProps> = memo(
                       </TouchableOpacity>
                     </View>
                     <FlatList
-                      style={{width: '95%'}}
+                      style={{ width: '95%' }}
                       data={grantedAccess.filter(item => !item.revoked)}
                       keyExtractor={item => item.id}
-                      renderItem={({item}) => (
+                      renderItem={({ item }) => (
                         <View style={styles.view}>
                           <Text style={Gstyles.txt_14_Gray_100}>
                             {item.userSettings.email}
@@ -224,7 +239,8 @@ const Coaches: React.FC<CoachesProps> = memo(
                           <TouchableOpacity
                             onPress={() => {
                               handleRevokeAccess(item.id);
-                            }}>
+                            }}
+                          >
                             <TrashSvg size="30" danger />
                           </TouchableOpacity>
                         </View>
@@ -236,7 +252,7 @@ const Coaches: React.FC<CoachesProps> = memo(
                       type="small-tertiary"
                       text={'Close'}
                       onPress={() => props.close()}
-                      textStyle={{color: Colors.RED_500}}
+                      textStyle={{ color: Colors.RED_500 }}
                     />
                   </View>
                 </>
@@ -249,14 +265,15 @@ const Coaches: React.FC<CoachesProps> = memo(
                           style={[
                             Gstyles.txt_16_bold_Green_100,
                             styles.viewTitile,
-                          ]}>
+                          ]}
+                        >
                           Add a Coach
                         </Text>
                         <CustomInput
                           {...register('code')}
                           placeholder2="Enter a Profile Code"
                           placeholder="Code"
-                          {...{formState}}
+                          {...{ formState }}
                           onChangeTxt={val => {
                             setShareCode(val);
                           }}
@@ -268,7 +285,7 @@ const Coaches: React.FC<CoachesProps> = memo(
                           type="small-tertiary"
                           text={'Close'}
                           onPress={() => !isClickAdd && showAdd(false)}
-                          textStyle={{color: Colors.RED_500}}
+                          textStyle={{ color: Colors.RED_500 }}
                         />
                         <CustomButton
                           type={
@@ -295,7 +312,11 @@ const Coaches: React.FC<CoachesProps> = memo(
 );
 export default Coaches;
 const styles = StyleSheet.create({
-  mainModal: {width: '96%', right: scale(12), marginBottom: verticalScale(100)},
+  mainModal: {
+    width: '96%',
+    right: scale(12),
+    marginBottom: verticalScale(100),
+  },
   mainContainer: {
     alignItems: 'flex-start',
     marginVertical: verticalScale(space_20),
@@ -349,6 +370,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(space_8),
     borderBottomColor: Colors.GRAY_100,
     borderBottomWidth: 0.5,
+    marginVertical: verticalScale(space_28),
   },
   viewAddCoaches: {
     paddingHorizontal: scale(space_12),
@@ -360,7 +382,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   contentAddCoaches: {
-    height: verticalScale(100),
+    height: verticalScale(150),
     width: '100%',
   },
 });

@@ -1,6 +1,9 @@
 import React from 'react';
-import { HomeScreen } from '~/screens';
-import { useSelector } from 'react-redux';
+import {
+  HomeScreen,
+  PlanSelectionScreen,
+  SubscriptionManagementScreen,
+} from '~/screens';
 import {
   createStackNavigator,
   TransitionPresets,
@@ -19,6 +22,18 @@ export const screens = [
     component: HomeScreen,
     useHeader: false,
   },
+  {
+    name: 'PlanSelectionScreen',
+    nameStack: 'PlanSelectionRoot',
+    component: PlanSelectionScreen,
+    useHeader: false,
+  },
+  {
+    name: 'SubscriptionManagementScreen',
+    nameStack: 'SubscriptionManagementRoot',
+    component: SubscriptionManagementScreen,
+    useHeader: false,
+  },
 ];
 function Root({ navigation, route }) {
   return (
@@ -35,7 +50,15 @@ function Root({ navigation, route }) {
     >
       <Drawer.Screen
         name={`${route.name.split('Root')[0]}Screen`}
-        component={HomeScreen}
+        component={
+          route.name.split('Root')[0] == 'Home'
+            ? HomeScreen
+            : route.name.split('Root')[0] == 'PlanSelection'
+            ? PlanSelectionScreen
+            : route.name.split('Root')[0] == 'SubscriptionManagement'
+            ? SubscriptionManagementScreen
+            : HomeScreen
+        }
         options={{
           headerShown: false,
         }}

@@ -1,21 +1,21 @@
-import {getDatadb, updateDatadb} from '~/services/sqllite/db';
-import {CREATE_UPDATE_DATA_S} from '~/services/supabase/getSetData';
-import {table} from '~/services/supabase/tableName';
-import {store} from '~/store';
-import {addCardioHistoryAction} from '~/store/userCardioHistoryLogs/action';
-import {userCardioHistoryModel} from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
-import {SUBMIT_WEEKLY_CHECKIN} from '~/services/supabase/weeklyCheckinData';
-import {weeklyChekinModel} from '~/store/weeklyChekin/weeklyChekinSlice';
-import {userModel} from '~/store/user/userSlice';
-import {setUserDataAction} from '~/store/user/action';
-import {onboardingDietModel} from '~/store/onboardingDiet/onboardingDietSlice';
+import { getDatadb, updateDatadb } from '~/services/sqllite/db';
+import { CREATE_UPDATE_DATA_S } from '~/services/supabase/getSetData';
+import { table } from '~/services/supabase/tableName';
+import { store } from '~/store';
+import { addCardioHistoryAction } from '~/store/userCardioHistoryLogs/action';
+import { userCardioHistoryModel } from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
+import { SUBMIT_WEEKLY_CHECKIN } from '~/services/supabase/weeklyCheckinData';
+import { weeklyChekinModel } from '~/store/weeklyChekin/weeklyChekinSlice';
+import { userModel } from '~/store/user/userSlice';
+import { setUserDataAction } from '~/store/user/action';
+import { onboardingDietModel } from '~/store/onboardingDiet/onboardingDietSlice';
 import moment from 'moment';
 import * as Sentry from '@sentry/react-native';
-import {txtErrorConnection} from '~/constants';
+import { txtErrorConnection } from '~/constants';
 
 //create CardioHistory
 export const syncUserCardioHistory = async (item: userCardioHistoryModel) => {
-  const {isSaveDB, ...rest} = item;
+  const { isSaveDB, ...rest } = item;
   const res = await store.dispatch(addCardioHistoryAction(rest));
   return res;
 };
@@ -27,7 +27,7 @@ export const saveDataCardioHistoryLogDB = async (
   );
   let userCardioHistoryNSaveDB: any[] = [];
   userCardioHistoryNSave.map((item: any) => {
-    const {isSaveDB, ...rest} = item;
+    const { isSaveDB, ...rest } = item;
     userCardioHistoryNSaveDB.push(rest);
   });
 
@@ -37,7 +37,7 @@ export const saveDataCardioHistoryLogDB = async (
 };
 ////WeeklyChekin
 export const syncAddWeeklyChekin = async (item: weeklyChekinModel) => {
-  const {isSaveDB, ...rest} = item;
+  const { isSaveDB, ...rest } = item;
   const res = await CREATE_UPDATE_DATA_S(table.weekly_checkin, rest);
   if (res.isSuccess) {
     await updateDatadb(table.weekly_checkin, 'isSaveDB = ? WHERE id = ?', [
@@ -50,7 +50,8 @@ export const syncAddWeeklyChekin = async (item: weeklyChekinModel) => {
 };
 //changing profile data
 export const saveChangeProfile = async (Answer: userModel, userId: string) => {
-  const {AllowGoogleFit, AllowHealthKit, ...rest} = Answer;
+  const { AllowGoogleFit, AllowHealthKit, coacheId, coacheEmail, ...rest } =
+    Answer;
   rest.heightTall = Answer.heightTall;
   rest.mu = Answer.mu;
   rest.sex = Answer.sex;
@@ -140,7 +141,8 @@ export const syncUserSetting = async (
     const userSettingSave = isSave ?? store.getState().user.isSaveDB; // Access the Redux store directly
     const userItem = user ? user : userSetting;
     if (!userSettingSave) {
-      const {AllowGoogleFit, AllowHealthKit, ...rest} = userItem;
+      const { AllowGoogleFit, AllowHealthKit, coacheId, coacheEmail, ...rest } =
+        userItem;
       rest.userId = userSetting.userId;
       const res = await store.dispatch(setUserDataAction(rest));
       return res;

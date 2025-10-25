@@ -1,9 +1,9 @@
-import React, {memo, useMemo} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import {scale, verticalScale} from '~/utils/styles';
-import {CustomButton, ModalMain} from '~/components';
-import {Gstyles} from '~/style/Gstyles';
-import {space_12, space_20} from '~/constants';
+import React, { memo, useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { scale, verticalScale } from '~/utils/styles';
+import { CustomButton, ModalMain } from '~/components';
+import { Gstyles } from '~/style/Gstyles';
+import { space_12, space_20 } from '~/constants';
 
 // Constants
 const MODAL_CONSTANTS = {
@@ -43,20 +43,21 @@ interface ModalContainerProps {
 }
 
 // Sub-Components
-const ModalHeader = memo(({header}: {header?: string}) => (
+const ModalHeader = memo(({ header }: { header?: string }) => (
   <Text style={[Gstyles.header_20_Green_100, styles.headerTitle]}>
     {header}
   </Text>
 ));
 
 const ModalSubTitle = memo(
-  ({subTitle, justify}: {subTitle?: string; justify?: boolean}) => (
+  ({ subTitle, justify }: { subTitle?: string; justify?: boolean }) => (
     <Text
       style={[
         Gstyles.txt_16_Gray_100,
         styles.subTitle,
         justify && styles.justifyText,
-      ]}>
+      ]}
+    >
       {subTitle}
     </Text>
   ),
@@ -104,7 +105,7 @@ const ButtonGroup = memo(
             onPress={onClose}
           />
         )}
-        <View style={{width: scale(spacerWidth)}} />
+        <View style={{ width: scale(spacerWidth) }} />
         <CustomButton
           type={buttonType}
           text={okTxt || MODAL_CONSTANTS.BUTTON.DEFAULT_TEXT.OK}
