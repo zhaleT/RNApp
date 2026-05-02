@@ -8,8 +8,7 @@ import { store, persistor } from './src/store';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { MenuProvider } from 'react-native-popup-menu';
 // import codePush from 'react-native-code-push';
-import NetInfo from '@react-native-community/netinfo';
-import RequestQueue from '~/services/requestQueue';
+// import RequestQueue from '~/services/requestQueue';
 
 // Ignore warning messages
 LogBox.ignoreLogs([
@@ -24,23 +23,23 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 function App(): JSX.Element {
-  const requestQueue = new RequestQueue(); // ایجاد نمونه از RequestQueue
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      NetInfo.fetch().then(state => {
-        if (state.isConnected) {
-          requestQueue.processQueue();
-        } else {
-          console.log('No internet connection.');
-        }
-      });
-    }, 60000);
+  // const requestQueue = new RequestQueue(); // ایجاد نمونه از RequestQueue
+  // useEffect(() => {
+  //   const intervalId = setInterval(() => {
+  //     NetInfo.fetch().then(state => {
+  //       if (state.isConnected) {
+  //         requestQueue.processQueue();
+  //       } else {
+  //         console.log('No internet connection.');
+  //       }
+  //     });
+  //   }, 60000);
 
-    // Cleanup function
-    return () => {
-      clearInterval(intervalId); // پاک کردن interval
-    };
-  }, []);
+  // Cleanup function
+  //   return () => {
+  //     clearInterval(intervalId); // پاک کردن interval
+  //   };
+  // }, []);
   if (typeof global.structuredClone !== 'function') {
     global.structuredClone = function (obj) {
       if (obj === null || typeof obj !== 'object') {

@@ -1,42 +1,33 @@
-import {BodyWeight} from '~/components';
-import {useCallback, useEffect, useReducer, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 import uuid from 'react-native-uuid';
 import moment from 'moment';
-import {formatDate3, groupBy} from '~/functions';
-import {useCameraPermission} from 'react-native-vision-camera';
-import {goBack, navigate} from '~/navigation/Methods';
-import {updateUser} from '~/store/user/userSlice';
-import {table} from '~/services/supabase/tableName';
-import {
-  getDatadb,
-  insertDataWeeklyChekin,
-  updateDatasdb,
-} from '~/services/sqllite/db';
-import {RootState} from '~/store';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {useForm} from 'react-hook-form';
-import {yupResolver} from '@hookform/resolvers/yup';
+import { formatDate3, groupBy } from '~/functions';
+import { useCameraPermission } from 'react-native-vision-camera';
+import { goBack, navigate } from '~/navigation/Methods';
+import { update as updateUser } from '~/store/user/userSlice';
+import { table } from '~/services/supabase/tableName';
+import { getDatadb } from '~/services/sqllite/db';
+import { RootState } from '~/store';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import {weeklyChekinModel} from '~/store/weeklyChekin/weeklyChekinSlice';
-import {S2WeeklyProps, SummaryItems, SummaryProps} from '~/types/weeklyCh';
-import {Keyboard} from 'react-native';
-import {dietModel, updateCarbDiet} from '~/store/diet/dietSlice';
-import {setUpdateDate} from '~/store/onboardingDiet/onboardingDietSlice';
-import {
-  ajaustPlanDiet,
-  syncDiet,
-  syncUpdateOnboardingDiet,
-} from '~/functions/savaDataDiet';
-import {syncAddWeeklyChekin, syncUserSetting} from '~/functions/saveDataOther';
+import { weeklyChekinModel } from '~/store/weeklyChekin/weeklyChekinSlice';
+import { S2WeeklyProps, SummaryItems, SummaryProps } from '~/types/weeklyCh';
+import { Keyboard } from 'react-native';
+import { dietModel, update as updateCarbDiet } from '~/store/diet/dietSlice';
+import { setUpdateDate } from '~/store/onboardingDiet/onboardingDietSlice';
+import { ajaustPlanDiet } from '~/functions/savaDataDiet';
 import {
   updateSetsHistory,
   userSetHistoryLogsModel,
 } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
-import {syncAddUserSetHistoryLogs} from '~/functions/saveDataMesocycle';
-import {userMesocycleDayModel} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {userMesocycleExercisesModel} from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
+import { userMesocycleDayModel } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { userMesocycleExercisesModel } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
+import syncDB from '~/middleware/syncDB';
+import { syncManager } from '~/middleware/syncMiddleware';
 var RNFS = require('react-native-fs');
 
 const updateAllExercisesBodyWeight = async (
@@ -73,7 +64,7 @@ const updateAllExercisesBodyWeight = async (
   if (updateItemsSet.length > 0) {
     dispatch(updateSetsHistory(updateItemsSet));
   }
-  debugger;
+
   /////sqlite
   const userMesocycleDaysStartSqlite = (await getDatadb(
     table.userMesocycleDays,
@@ -99,24 +90,37 @@ const updateAllExercisesBodyWeight = async (
     )}) AND endTime AND endTime != ''`,
   )) as userSetHistoryLogsModel[];
   let updateItemsSetSqlite: userSetHistoryLogsModel[] = [];
+
   setsSqlite.forEach(element => {
     updateItemsSetSqlite.push({
       ...element,
       weight: weight.toString(), // Ensure `weight` is defined earlier in your code
-      isSaveDB: false,
     });
   });
   const allUpdateSets = [...updateItemsSet, ...updateItemsSetSqlite];
 
   if (allUpdateSets.length > 0) {
-    await updateDatasdb(
-      table.userSetHistoryLogs,
-      'weight = ?, isSaveDB = ? WHERE id = ?',
-      allUpdateSets.map(set => [weight, 0, set.id]),
-    );
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncAddUserSetHistoryLogs(allUpdateSets, userId);
-    }
+    syncDB
+      .batchUpsert(
+        table.userSetHistoryLogs,
+        allUpdateSets.map(set => {
+          return { ...set, weight: weight };
+        }),
+      )
+      .then(() => {
+        console.log('✅ Batch upsert successful');
+      })
+      .catch(() => {
+        console.error('❌ Batch upsert failed');
+      });
+    // await updateDatasdb(
+    //   table.userSetHistoryLogs,
+    //   'weight = ?, isSaveDB = ? WHERE id = ?',
+    //   allUpdateSets.map(set => [weight, 0, set.id]),
+    // );
+    // if (netInfo.isConnected && netInfo.isInternetReachable) {
+    //   syncAddUserSetHistoryLogs(allUpdateSets, userId);
+    // }
   }
 };
 export const useWeeklyCh = (onlyBodyWeight: boolean) => {
@@ -125,7 +129,7 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
   const [cameraPosition, setCameraPosition] = useState<'front' | 'back'>(
     'front',
   );
-  const {sex} = useSelector((state: RootState) => state?.user?.value);
+  const { sex } = useSelector((state: RootState) => state?.user?.value);
   const userMesocycleDays = useSelector(
     (state: RootState) => state.userMesocycleDays.value,
   );
@@ -137,7 +141,7 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
   const userSetHistoryLogs = useSelector(
     (state: RootState) => state.userSetHistoryLogs.value,
   );
-  const {hasPermission} = useCameraPermission();
+  const { hasPermission } = useCameraPermission();
   const stepArray = ['Weight', 'Front pic', 'Side pic', 'Back pic'];
   const stepArrayF = [
     'Weight',
@@ -167,7 +171,7 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
         showCamera?: boolean;
       },
     ) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       step: 0,
@@ -180,8 +184,8 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
     },
   );
   const dispatch = useDispatch();
-  const {userId, mu} = useSelector((state: RootState) => state?.user?.value);
-  const {dietStartDate, id, targetWeight, updateDate} = useSelector(
+  const { userId, mu } = useSelector((state: RootState) => state?.user?.value);
+  const { dietStartDate, id, targetWeight, updateDate } = useSelector(
     (state: RootState) => state?.onboardingDiet.value,
   );
   const userSetting = useSelector((state: RootState) => state?.user?.value); //sex
@@ -194,7 +198,26 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
     diff /= 60 * 60 * 24 * 7;
     return Math.abs(Math.round(diff));
   }, []);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const submitChekin = useCallback(async () => {
+    if (!checkNetwork()) {
+      return;
+    }
     let week;
     let groupWeek;
     const nowDate = moment(Date.now()).format('YYYY-MM-DD');
@@ -293,7 +316,6 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
     obj.back_pic = backPic;
     obj.side_pic = sidePic;
 
-    insertDataWeeklyChekin([obj], 0);
     updateAllExercisesBodyWeight(
       obj.weight,
       userMesocycleDays,
@@ -304,8 +326,16 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
       netInfo,
     );
     const weight = Event.weight;
-    dispatch(updateUser({...userSetting, weight}));
-
+    dispatch(updateUser({ ...userSetting, weight }));
+    syncDB
+      .insert(table.weekly_checkin, obj)
+      .then(() => {
+        console.log('✅ Batch upsert successful');
+      })
+      .catch(() => {
+        console.error('❌ Batch upsert failed');
+      });
+    // await syncDB.update(table.userSettings, { ...userSetting, weight });
     updateEvent({
       step: 0,
     });
@@ -316,7 +346,6 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
       }),
     );
     obj.userId = userId;
-    syncAddWeeklyChekin(obj as weeklyChekinModel);
     if (id && onlyBodyWeight === false) {
       let objUpdate = ajaustPlanDiet([obj], id, targetWeight, updateDate);
 
@@ -354,6 +383,7 @@ export const useWeeklyCh = (onlyBodyWeight: boolean) => {
     userId,
     userMesocycle?.id,
     userSetting,
+    checkNetwork,
   ]);
   return {
     Event,
@@ -410,7 +440,7 @@ export const useS2Weekly = ({
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState, setValue, getValues} = methods;
+  const { handleSubmit, register, formState, setValue, getValues } = methods;
   const userMesocycle = useSelector(
     (state: RootState) => state?.userMesocycle.value,
   );
@@ -448,7 +478,7 @@ export const useS2Weekly = ({
     };
   }, [setValue, weight]);
 
-  const confirmStep = async (formData: {weight: string}) => {
+  const confirmStep = async (formData: { weight: string }) => {
     Keyboard.dismiss();
     onPress(formData?.weight);
   };
@@ -457,8 +487,26 @@ export const useS2Weekly = ({
     diff /= 60 * 60 * 24 * 7;
     return Math.abs(Math.round(diff));
   };
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
-  const logWigth = useCallback(() => {
+  const logWigth = useCallback(async () => {
+    if (!checkNetwork()) {
+      return;
+    }
     const weightItem = getValues('weight');
     if (!weightItem || weightItem === '') {
       dispatch(
@@ -532,15 +580,12 @@ export const useS2Weekly = ({
           ? Number((weightItem * 2.20462).toFixed(2))
           : Number(weightItem),
       userId: userSetting.userId || '',
-      created_at: nowDate,
-      isSaveDB: false,
       week: week,
       onboardingId: onboardingDiet.id,
       userMesocycleId: userMesocycle?.id,
       groupWeek: groupWeek,
     };
 
-    insertDataWeeklyChekin([obj], 0);
     updateAllExercisesBodyWeight(
       obj.weight,
       userMesocycleDays,
@@ -550,10 +595,20 @@ export const useS2Weekly = ({
       dispatch,
       netInfo,
     );
-    dispatch(updateUser({...userSetting, weight: weightItem}));
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncUserSetting({...userSetting, weight: weightItem});
-    }
+
+    dispatch(updateUser({ ...userSetting, weight: weightItem }));
+    syncDB
+      .insert(table.weekly_checkin, obj)
+      .then(() => {
+        console.log('✅ Batch upsert successful');
+      })
+      .catch(() => {
+        console.error('❌ Batch upsert failed');
+      });
+    // await syncDB.update(table.userSettings, {
+    //   ...userSetting,
+    //   weight: weightItem,
+    // });
     dispatch(
       setAlertMsg({
         aType: 'success',
@@ -561,7 +616,6 @@ export const useS2Weekly = ({
       }),
     );
     obj.userId = userSetting.userId;
-    syncAddWeeklyChekin(obj as weeklyChekinModel);
 
     if (onboardingDiet.id && onlyBodyWeight === false) {
       let objUpdate = ajaustPlanDiet(
@@ -601,6 +655,7 @@ export const useS2Weekly = ({
     userSetHistoryLogs,
     userSetting,
     weeklyChekindData,
+    checkNetwork,
   ]);
 
   return {
@@ -669,49 +724,42 @@ export const useSummary = ({
       const dataItem1 = dataItem.split(' ');
       const dataItem2 = dataItem1[0] + ', ' + dataItem1[1] + ' ' + dataItem1[2];
 
-      dataItems.push({day: dataItem2, data: dataDiet});
+      dataItems.push({ day: dataItem2, data: dataDiet });
     });
 
     setData(dataItems);
   }, [amountCarb, diet, dietPlanType.value, getNext7DaysData, plan]);
-
-  const confirmPlanDiet = useCallback(() => {
-    data.forEach(item => {
-      item.data.forEach(element => {
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
         dispatch(
-          updateCarbDiet({
-            id: element.id,
-            carbsT: element.carbsT,
-            isSaveDB: false,
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
           }),
         );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncDiet(
-            {
-              carbsT: element.carbsT,
-            },
-            element.id,
-          );
-        }
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+  const confirmPlanDiet = useCallback(() => {
+    if (!checkNetwork()) {
+      return;
+    }
+    data.forEach(item => {
+      item.data.forEach(element => {
+        dispatch(updateCarbDiet(element));
       });
     });
 
     if (data.length > 0) {
       dispatch(setUpdateDate());
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncUpdateOnboardingDiet(new Date().toISOString(), onboardingDiet.id);
-      }
     }
     navigation.pop(3);
     goBack();
-  }, [
-    data,
-    dispatch,
-    navigation,
-    netInfo.isConnected,
-    netInfo.isInternetReachable,
-    onboardingDiet.id,
-  ]);
+  }, [checkNetwork, data, dispatch, navigation]);
   return {
     data,
     plan,

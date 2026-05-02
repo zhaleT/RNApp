@@ -1,9 +1,5 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {
-  getUserFavFoodAction,
-  setUserFavFoodAction,
-  deleteUserFavFoodAction,
-} from './action';
+import { createSlice } from '@reduxjs/toolkit';
+import { getUserFavFoodAction } from './action';
 
 export interface favFoodModel {
   id: string;
@@ -25,7 +21,7 @@ const initialState: favFoodState = {
   error: '',
 };
 export const favFoodSlice = createSlice({
-  name: 'favFood',
+  name: 'userFavouriteFood',
   initialState,
   reducers: {
     addFavFood: (state, action) => {
@@ -61,30 +57,8 @@ export const favFoodSlice = createSlice({
         }
       });
     });
-    builder.addCase(setUserFavFoodAction.fulfilled, (state, action) => {
-      if (action.payload?.isSuccess && action.payload?.data) {
-        action.payload?.data?.forEach(element => {
-          const uindex = state.favList.findIndex(
-            item => item.id == element?.id,
-          );
-          if (uindex >= 0) {
-            state.favList[uindex].isSaveDB = true;
-            state.favList[uindex].isDeleted = false;
-          } else {
-            element.isSaveDB = true;
-            element.isDeleted = false;
-            state.favList.push(element);
-          }
-        });
-      } else {
-        state.error = action.payload.error?.message || '';
-        state.loading = false;
-      }
-    });
-    builder.addCase(deleteUserFavFoodAction.fulfilled, (state, action) => {
-      state.favList = state.favList.filter(p => p.id != action.payload.data);
-    });
   },
 });
-export const {addFavFood, removeFavFood, deleteFavFood} = favFoodSlice.actions;
+export const { addFavFood, removeFavFood, deleteFavFood } =
+  favFoodSlice.actions;
 export default favFoodSlice.reducer;

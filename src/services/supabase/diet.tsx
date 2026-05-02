@@ -1,6 +1,6 @@
-import {txtErrorConnection} from '~/constants';
-import {supabase} from './createClient';
-import {table} from './tableName';
+import { txtErrorConnection } from '~/constants';
+import { supabase } from './createClient';
+import { table } from './tableName';
 import * as Sentry from '@sentry/react-native';
 
 const configAll = (tableN, sortBy, direction) => {
@@ -31,7 +31,7 @@ export const getPagination = (page, size) => {
   const from = 1; //page * size;
   const to = (page + 1) * size;
 
-  return {from, to};
+  return { from, to };
 };
 export async function getServerSideProps(
   page,
@@ -43,8 +43,8 @@ export async function getServerSideProps(
   favlist,
   filter,
 ) {
-  const {from, to} = getPagination(page, 1000);
-  const {selectedColumn, searchFilter, sortName, sortOrder} = configAll(
+  const { from, to } = getPagination(page, 1000);
+  const { selectedColumn, searchFilter, sortName, sortOrder } = configAll(
     tableN,
     sortBy,
     direction,
@@ -55,26 +55,26 @@ export async function getServerSideProps(
     }
     return query;
   };
-  const {data, count, error} =
+  const { data, count, error } =
     filter != undefined
       ? searchTxt == ''
         ? await buildFinalQuery(
             supabase
               .from(tableN)
-              .select(selectedColumn + getBrand, {count: 'exact'})
+              .select(selectedColumn + getBrand, { count: 'exact' })
               .filter('sculp_foods', 'in', `(${filter})`)
               .not(sortName, 'is', null)
               .range(from, to)
-              .order(sortName, {ascending: sortOrder}),
+              .order(sortName, { ascending: sortOrder }),
           )
         : await buildFinalQuery(
             supabase
               .from(tableN)
-              .select(selectedColumn + getBrand, {count: 'exact'})
+              .select(selectedColumn + getBrand, { count: 'exact' })
               .in('sculp_foods', [...filter.split(',')])
               .not(sortName, 'is', null)
               .range(from, to)
-              .order(sortName, {ascending: sortOrder})
+              .order(sortName, { ascending: sortOrder })
               .ilike(searchFilter, '%' + (searchTxt || '').trim() + '%'),
           )
       : searchTxt == ''
@@ -82,43 +82,42 @@ export async function getServerSideProps(
         ? await buildFinalQuery(
             supabase
               .from(tableN)
-              .select(selectedColumn + getBrand, {count: 'exact'})
+              .select(selectedColumn + getBrand, { count: 'exact' })
               .filter('id', 'in', `(${favlist.join(',')})`)
               .not(sortName, 'is', null)
               .range(from, to)
-              .order(sortName, {ascending: sortOrder}),
+              .order(sortName, { ascending: sortOrder }),
           )
         : await buildFinalQuery(
             supabase
               .from(tableN)
-              .select(selectedColumn + getBrand, {count: 'exact'})
+              .select(selectedColumn + getBrand, { count: 'exact' })
               .not(sortName, 'is', null)
               .range(from, to)
-              .order(sortName, {ascending: sortOrder}),
+              .order(sortName, { ascending: sortOrder }),
           )
       : //
       favlist != undefined
       ? await buildFinalQuery(
           supabase
             .from(tableN)
-            .select(selectedColumn + getBrand, {count: 'exact'})
+            .select(selectedColumn + getBrand, { count: 'exact' })
             .filter('id', 'in', `(${favlist.join(',')})`)
             .not(sortName, 'is', null)
             .range(from, to)
-            .order(sortName, {ascending: sortOrder})
+            .order(sortName, { ascending: sortOrder })
             .ilike(searchFilter, '%' + (searchTxt || '').trim() + '%'),
         )
       : await buildFinalQuery(
           supabase
             .from(tableN)
-            .select(selectedColumn + getBrand, {count: 'exact'})
+            .select(selectedColumn + getBrand, { count: 'exact' })
             .not(sortName, 'is', null)
             .range(from, to)
-            .order(sortName, {ascending: sortOrder})
+            .order(sortName, { ascending: sortOrder })
             .ilike(searchFilter, '%' + (searchTxt || '').trim() + '%'),
         );
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return {
@@ -134,26 +133,22 @@ export async function getFavServerSide(
   direction,
   favlist,
 ) {
-  const {selectedColumn, searchFilter, sortName, sortOrder, idName} = configAll(
-    tableN,
-    sortBy,
-    direction,
-  );
-  const {data, count, error} =
+  const { selectedColumn, searchFilter, sortName, sortOrder, idName } =
+    configAll(tableN, sortBy, direction);
+  const { data, count, error } =
     searchTxt == ''
       ? await supabase
           .from(tableN)
-          .select(selectedColumn + getBrand, {count: 'exact'})
-          .order(sortName, {ascending: sortOrder})
+          .select(selectedColumn + getBrand, { count: 'exact' })
+          .order(sortName, { ascending: sortOrder })
           .in(idName, favlist)
       : await supabase
           .from(tableN)
-          .select(selectedColumn + getBrand, {count: 'exact'})
-          .order(sortName, {ascending: sortOrder})
+          .select(selectedColumn + getBrand, { count: 'exact' })
+          .order(sortName, { ascending: sortOrder })
           .ilike(searchFilter, '%' + (searchTxt || '').trim() + '%')
           .in(idName, favlist);
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return {
@@ -162,85 +157,79 @@ export async function getFavServerSide(
   };
 }
 export const getOnboardingActive = async (from: table, userId: string) => {
-  let {data, error} = await supabase
+  let { data, error } = await supabase
     .from(from)
     .select('*')
     .eq('userId', userId)
     .eq('endDiet', false);
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
-  return {data: data, error: error};
+  return { data: data, error: error };
 };
 export const endDietActive = async (
   from: table,
   onboardingId: string,
   dietJson: string,
 ) => {
-  let {data, error} = await supabase
+  let { data, error } = await supabase
     .from(from)
-    .update({endDiet: true, dietJson: dietJson})
+    .update({ endDiet: true, dietJson: dietJson })
     .eq('id', onboardingId);
   await supabase.from(table.diet).delete().eq('onboardingId', onboardingId);
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
-  return {data: data, error: error};
+  return { data: data, error: error };
 };
 export const setOnboardingActive = async (
   _data: any,
   conflictUpdate?: string,
 ) => {
   {
-    const {error} = await supabase
+    const { error } = await supabase
       .from(table.onboardingDiet)
       .delete()
       .eq('userId', _data.userId)
       .eq('endDiet', false);
     if (error && error?.message !== txtErrorConnection) {
-      debugger;
       Sentry.captureException(new Error(error?.message || 'Unknown error'));
     }
   }
   const conflictS = conflictUpdate || 'id';
 
-  const {data, error} = await supabase
+  const { data, error } = await supabase
     .from(table.onboardingDiet)
-    .upsert(_data, {onConflict: conflictS})
+    .upsert(_data, { onConflict: conflictS })
     .select();
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return data
-    ? {data: data, isSuccess: true}
-    : {error: error, isSuccess: false};
+    ? { data: data, isSuccess: true }
+    : { error: error, isSuccess: false };
 };
 export const setDietActive = async (_data: any, conflictUpdate?: string) => {
   {
-    const {error} = await supabase
+    const { error } = await supabase
       .from(table.diet)
       .delete()
       .eq('userId', _data.userId);
     if (error && error?.message !== txtErrorConnection) {
-      debugger;
       Sentry.captureException(new Error(error?.message || 'Unknown error'));
     }
   }
   const conflictS = conflictUpdate || 'id';
-  const {data, error} = await supabase
+  const { data, error } = await supabase
     .from(table.diet)
-    .upsert(_data.data, {onConflict: conflictS})
+    .upsert(_data.data, { onConflict: conflictS })
     .select();
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return data
-    ? {data: data, isSuccess: true}
-    : {error: error, isSuccess: false};
+    ? { data: data, isSuccess: true }
+    : { error: error, isSuccess: false };
 };
 export const FILTER_DATA_BY_USERID = async (_data: any) => {
   let allData = [];
@@ -249,7 +238,7 @@ export const FILTER_DATA_BY_USERID = async (_data: any) => {
 
   while (true) {
     try {
-      const {data, error} = await supabase.rpc(_data.name_filter, {
+      const { data, error } = await supabase.rpc(_data.name_filter, {
         user_id: _data.user_id,
         excluded_ids: _data.excluded_ids,
         onboarding_id: _data.onboarding_id,
@@ -259,10 +248,9 @@ export const FILTER_DATA_BY_USERID = async (_data: any) => {
 
       if (error) {
         if (error?.message !== txtErrorConnection) {
-          debugger;
           Sentry.captureException(new Error(error?.message || 'Unknown error'));
         }
-        return {data: allData, error: error};
+        return { data: allData, error: error };
       }
 
       if (data && data.length > 0) {
@@ -277,12 +265,11 @@ export const FILTER_DATA_BY_USERID = async (_data: any) => {
       }
     } catch (error) {
       if (error?.message !== txtErrorConnection) {
-        debugger;
         Sentry.captureException(new Error(error?.message || 'Unknown error'));
       }
-      return {data: allData, error: error};
+      return { data: allData, error: error };
     }
   }
 
-  return {data: allData, error: null};
+  return { data: allData, error: null };
 };

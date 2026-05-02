@@ -1,5 +1,6 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {getUserMesocycleAction} from './action';
+// store/slices/userMesocycleSlice.ts
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { getUserMesocycleAction } from './action';
 
 export interface userMesocycleModel {
   id: string;
@@ -21,11 +22,13 @@ export interface userMesocycleModel {
   userId: string;
   jsonData?: string;
 }
+
 export interface userMesocycleState {
   value: userMesocycleModel | null;
   loading: boolean;
   error: string;
 }
+
 const initialState: userMesocycleState = {
   value: null,
   loading: false,
@@ -36,17 +39,24 @@ export const userMesocycleSlice = createSlice({
   name: 'userMesocycle',
   initialState,
   reducers: {
-    addAndUpdateUserMesocycle: (state, action) => {
+    update: (state, action: PayloadAction<userMesocycleModel>) => {
       state.value = action.payload;
+    },
+
+    delete: (state, action: PayloadAction<{ id: string }>) => {
+      state.value = null;
     },
   },
   extraReducers: builder => {
     builder.addCase(getUserMesocycleAction.fulfilled, (state, action) => {
       if (action.payload?.data.length > 0) {
-        state.value = action.payload?.data.find(p => p.start);
+        state.value = action.payload?.data.find(p => p.start) || null;
       }
     });
   },
 });
-export const {addAndUpdateUserMesocycle} = userMesocycleSlice.actions;
+
+export const { update, delete: deleteUserMesocycle } =
+  userMesocycleSlice.actions;
+
 export default userMesocycleSlice.reducer;

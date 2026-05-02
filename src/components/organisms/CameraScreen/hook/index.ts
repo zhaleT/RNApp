@@ -329,7 +329,6 @@ export const useCamera = ({
       'worklet';
       // try {
       if (auto && !shouldStartCounter) {
-        debugger;
         const data = detectPose(frame);
         // Alert.alert('Pose Data', JSON.stringify(data));
         const findAngle = (A: any, B: any, C: any) => {
@@ -436,7 +435,6 @@ export const useCamera = ({
             poseDetected.value = true;
           }
         } else if (_for === 'front') {
-          debugger;
           const namePositionLeftDown = [
             'leftHipPosition',
             'leftKneePosition',

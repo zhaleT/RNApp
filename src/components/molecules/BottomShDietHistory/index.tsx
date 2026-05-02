@@ -1,4 +1,4 @@
-import React, {memo, useMemo, useState} from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
   Dimensions,
   StyleSheet,
@@ -6,26 +6,28 @@ import {
   Text,
   TouchableOpacity,
 } from 'react-native';
-import {Gstyles} from '~/style/Gstyles';
+import { Gstyles } from '~/style/Gstyles';
 import {
   BottomSheetModal,
   BottomSheetView,
   useBottomSheetDynamicSnapPoints,
   useBottomSheetTimingConfigs,
 } from '@gorhom/bottom-sheet';
-import {Easing} from 'react-native-reanimated';
-import {useFocusEffect} from '@react-navigation/native';
+import { Easing } from 'react-native-reanimated';
+import { useFocusEffect } from '@react-navigation/native';
 import BlurBackground from '~/components/atoms/BlurBackground';
-import {useSelector, useDispatch} from 'react-redux';
-import {RadioBtnActiveSvg, RadioBtnSvg} from '~/assets/icons';
-import {dietModel, updateFood} from '~/store/diet/dietSlice';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {space_16, space_20, space_28, space_4, space_8} from '~/constants';
-import {scale, verticalScale} from '~/utils/styles';
-import {RootState} from '~/store';
-import {syncDietDB} from '~/functions/savaDataDiet';
+import { useSelector, useDispatch } from 'react-redux';
+import { RadioBtnActiveSvg, RadioBtnSvg } from '~/assets/icons';
+import { update as updateFood } from '~/store/diet/dietSlice';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { space_16, space_20, space_28, space_4, space_8 } from '~/constants';
+import { scale, verticalScale } from '~/utils/styles';
+import { RootState } from '~/store';
+import { useNetworkGuard } from '~/hooks/useNetworkGuard';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
-const {height} = Dimensions.get('window');
+const { height } = Dimensions.get('window');
 
 interface Props {
   bottomSheetRef: any;
@@ -58,6 +60,21 @@ const BottomShDietHistory: React.FC<Props> = memo((props: Props) => {
     animatedContentHeight,
     handleContentLayout,
   } = useBottomSheetDynamicSnapPoints(initialSnapPoints);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
   const RadioButtonItem = React.useCallback(
     ({
       textTitle,
@@ -69,9 +86,11 @@ const BottomShDietHistory: React.FC<Props> = memo((props: Props) => {
       txt: string;
     }) => {
       const changeValue = () => {
+        if (!checkNetwork()) return;
+
         setType(value);
         let itemDiet = dataDiet.find(
-          (p: {id: any}) => p.id === props.selectedMeal.id,
+          (p: { id: any }) => p.id === props.selectedMeal.id,
         );
         if (itemDiet) {
           switch (value) {
@@ -119,20 +138,7 @@ const BottomShDietHistory: React.FC<Props> = memo((props: Props) => {
             status_food: false,
             isSaveDB: false,
           };
-          dispatch(
-            updateFood({
-              id: newItem.id,
-              food: newItem.food,
-              protein: newItem.protein,
-              carbs: newItem.carbs,
-              fat: newItem.fat,
-              status_food: newItem.status_food,
-              isSaveDB: newItem.isSaveDB,
-            }),
-          );
-          if (netInfo.isConnected && netInfo.isInternetReachable) {
-            syncDietDB([newItem] as dietModel[], props.selectedMeal.userId);
-          }
+          dispatch(updateFood(newItem));
         }
         props.bottomSheetRef.current?.forceClose();
       };
@@ -141,7 +147,8 @@ const BottomShDietHistory: React.FC<Props> = memo((props: Props) => {
           style={[styles.goalButtons]}
           onPress={() => {
             changeValue();
-          }}>
+          }}
+        >
           <View style={styles.goalContainer}>
             {type === value ? <RadioBtnActiveSvg /> : <RadioBtnSvg />}
             <Text style={[styles.goalButtonsText, Gstyles.txt_13_Gray_100]}>
@@ -175,10 +182,12 @@ const BottomShDietHistory: React.FC<Props> = memo((props: Props) => {
       handleComponent={() => <View style={Gstyles.bottomSheetTop} />}
       backgroundComponent={BlurBackground}
       keyboardBehavior="interactive"
-      keyboardBlurBehavior="restore">
+      keyboardBlurBehavior="restore"
+    >
       <BottomSheetView
         onLayout={handleContentLayout}
-        style={{maxHeight: verticalScale(height * 0.99)}}>
+        style={{ maxHeight: verticalScale(height * 0.99) }}
+      >
         <View style={styles.container}>
           <Text style={[Gstyles.txt_13_Gray_100, styles.title]}>{`${
             props.selectedMeal?.day?.split(',')[0]

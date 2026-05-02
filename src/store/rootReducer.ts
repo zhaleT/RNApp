@@ -1,4 +1,4 @@
-import {persistCombineReducers} from 'redux-persist';
+import { persistCombineReducers } from 'redux-persist';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import user from './user/userSlice';
 import dataVersion from './dataVersion/dataVersionSlice';
@@ -9,7 +9,7 @@ import timerSetsAndReps from './timerSetsAndReps/timerSetsAndRepsSlice';
 import intervalTimer from './intervalTimer/intervalTimerSlice';
 import weeklyChekin from './weeklyChekin/weeklyChekinSlice';
 import favFood from './favFood/favFoodSlice';
-import customFoodTemp from './customFoodTemp/customFoodTempSlice';
+import userCustomFood from './userCustomFood/userCustomFoodSlice';
 import onboardingDiet from './onboardingDiet/onboardingDietSlice';
 import diet from './diet/dietSlice';
 import combo from './combo/comboSlice';
@@ -19,7 +19,6 @@ import userMesocycleExercises from './userMesocycleExercises/userMesocycleExerci
 import userCustomExercise from './userCustomExercise/userCustomExerciseSlice';
 import dataUserVersion from './dataUserVersion/dataUserVersionSlice';
 import userMesocycleDraft from './userMesocycleDraft/userMesocycleDraftSlice';
-import userLogSet from './userSetHistoryLogs/userLogSetSlice';
 
 const persistConfig = {
   key: 'root',
@@ -33,7 +32,7 @@ const persistConfig = {
     'weeklyChekin',
     'favFood',
     'onboardingDiet',
-    'customFoodTemp',
+    'userCustomFood',
     'diet',
     'combo',
     'userMesocycle',
@@ -56,7 +55,7 @@ export const persistedReducer = persistCombineReducers(persistConfig, {
   weeklyChekin,
   favFood,
   onboardingDiet,
-  customFoodTemp,
+  userCustomFood,
   diet,
   combo,
   userMesocycle,
@@ -65,5 +64,4 @@ export const persistedReducer = persistCombineReducers(persistConfig, {
   userCustomExercise,
   dataUserVersion,
   userMesocycleDraft,
-  userLogSet,
 });

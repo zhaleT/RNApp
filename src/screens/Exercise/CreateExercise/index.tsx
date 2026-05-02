@@ -1,11 +1,11 @@
-import React, {memo, useCallback, useState} from 'react';
-import {Platform, StyleSheet, Text, View} from 'react-native';
+import React, { memo, useCallback, useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import uuid from 'react-native-uuid';
-import {Colors} from '~/style';
-import {scale, verticalScale} from '~/utils/styles';
-import {FormProvider, useForm} from 'react-hook-form';
+import { Colors } from '~/style';
+import { scale, verticalScale } from '~/utils/styles';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
+import { yupResolver } from '@hookform/resolvers/yup';
 import {
   CustomButton,
   CustomInput,
@@ -24,22 +24,26 @@ import {
   space_8,
   space_40,
 } from '~/constants';
-import {useDispatch, useSelector} from 'react-redux';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {Gstyles} from '~/style/Gstyles';
-import {Dropdown} from 'react-native-element-dropdown';
-import {addUserCustomExercise} from '~/store/userCustomExercise/userCustomExerciseSlice';
-import {goBack} from '~/navigation/Methods';
-import {capitalizeExerciseName} from '~/functions';
-import {DropdownAddProps, ButtonAddProps, AddItemProps} from '~/types/exercise';
-import {syncCustomExercise} from '~/functions/saveDataMesocycle';
-import {RootState} from '~/store';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { Gstyles } from '~/style/Gstyles';
+import { Dropdown } from 'react-native-element-dropdown';
+import { insert as addUserCustomExercise } from '~/store/userCustomExercise/userCustomExerciseSlice';
+import { goBack } from '~/navigation/Methods';
+import { capitalizeExerciseName } from '~/functions';
+import {
+  DropdownAddProps,
+  ButtonAddProps,
+  AddItemProps,
+} from '~/types/exercise';
+import { RootState } from '~/store';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const schema = yup.object().shape({
   name: yup.string().required(),
 });
-const DropdownAdd = memo(({onChange, data, firstValue}: DropdownAddProps) => {
+const DropdownAdd = memo(({ onChange, data, firstValue }: DropdownAddProps) => {
   return (
     <View style={[styles.input]}>
       <Dropdown
@@ -70,12 +74,12 @@ const DropdownAdd = memo(({onChange, data, firstValue}: DropdownAddProps) => {
   );
 });
 const ButtonAdd = memo(
-  ({nameS, maxtextArea, register, formState}: ButtonAddProps) => {
+  ({ nameS, maxtextArea, register, formState }: ButtonAddProps) => {
     return (
       <View style={[styles.input]}>
         <CustomInput
           {...register(nameS)}
-          {...{formState}}
+          {...{ formState }}
           keyboardType={'default'}
           textArea={maxtextArea}
         />
@@ -108,7 +112,7 @@ const AddItem = memo(
           register={register}
           formState={formState}
         />
-        <View style={{marginTop: verticalScale(space_44)}}>
+        <View style={{ marginTop: verticalScale(space_44) }}>
           <Text style={Gstyles.txt_16_Gray_300}>Muscle group </Text>
           <DropdownAdd
             onChange={setGroup}
@@ -135,12 +139,12 @@ const AddItem = memo(
     );
   },
 );
-const CreateExercise: React.FC<{route}> = memo(({route}) => {
-  const {exerciseGroup, exerciseTypee} = route.params;
+const CreateExercise: React.FC<{ route }> = memo(({ route }) => {
+  const { exerciseGroup, exerciseTypee } = route.params;
   const dispatch = useDispatch();
   const netInfo = useNetInfo();
   const [group, setGroup] = useState(exerciseGroup);
-  const {userId} = useSelector((state: RootState) => state.user.value);
+  const { userId } = useSelector((state: RootState) => state.user.value);
   const [exerciseT, setExerciseType] = useState(
     exerciseTypee === '' ? exerciseTypeDropdown[0].label : exerciseTypee,
   );
@@ -148,12 +152,28 @@ const CreateExercise: React.FC<{route}> = memo(({route}) => {
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState, getValues} = methods;
+  const { handleSubmit, register, formState, getValues } = methods;
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const addEx = useCallback(() => {
+    if (!checkNetwork()) return;
     const nameEx = capitalizeExerciseName(getValues('name'));
 
     let newItem = {
-      isSaveDB: false,
       id: uuid.v4().toString(),
       name: nameEx,
       description: getValues('description'),
@@ -167,9 +187,6 @@ const CreateExercise: React.FC<{route}> = memo(({route}) => {
       userId: userId,
     };
     dispatch(addUserCustomExercise(newItem));
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncCustomExercise(newItem, userId);
-    }
     dispatch(
       setAlertMsg({
         aType: 'success',
@@ -177,15 +194,7 @@ const CreateExercise: React.FC<{route}> = memo(({route}) => {
       }),
     );
     goBack();
-  }, [
-    dispatch,
-    exerciseT,
-    getValues,
-    group,
-    netInfo.isConnected,
-    netInfo.isInternetReachable,
-    userId,
-  ]);
+  }, [dispatch, exerciseT, getValues, group, userId, checkNetwork]);
 
   return (
     <ImageBackground>
@@ -201,7 +210,7 @@ const CreateExercise: React.FC<{route}> = memo(({route}) => {
             exerciseT={exerciseT}
           />
         </View>
-        <View style={[styles.cancelSave, {bottom: verticalScale(space_40)}]}>
+        <View style={[styles.cancelSave, { bottom: verticalScale(space_40) }]}>
           <CustomButton
             type={'medium-tertiary'}
             text={'cancel'}
@@ -219,7 +228,7 @@ const CreateExercise: React.FC<{route}> = memo(({route}) => {
 });
 export default React.memo(CreateExercise);
 const styles = StyleSheet.create({
-  view: {width: '100%', flex: 1},
+  view: { width: '100%', flex: 1 },
   addContainer: {
     paddingHorizontal: scale(space_20),
     marginTop: verticalScale(110),

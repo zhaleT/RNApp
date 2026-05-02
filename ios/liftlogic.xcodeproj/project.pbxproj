@@ -11,7 +11,7 @@
 		1C2DCE4B2E90E5200085A62C /* beep.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1C2DCE492E90E51F0085A62C /* beep.mp3 */; };
 		1C2DCE4C2E90E5200085A62C /* camerashutter.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1C2DCE4A2E90E51F0085A62C /* camerashutter.mp3 */; };
 		1C91FBB32E9E3ECC0003415B /* HealthKitBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 1C91FBB22E9E3ECC0003415B /* HealthKitBridge.m */; };
-		1CF7EBBA2E9585F200009D32 /* main.jsbundle in Resources */ = {isa = PBXBuildFile; fileRef = 1CF7EBB92E9585F200009D32 /* main.jsbundle */; };
+		1CC41DE82F7409F600DD3FF5 /* main.jsbundle in Resources */ = {isa = PBXBuildFile; fileRef = 1CC41DE72F7409F600DD3FF5 /* main.jsbundle */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		9BF5DD19047E4FF581169341 /* SourceSansPro-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B808BA2DEC0E450A9596AE7D /* SourceSansPro-Bold.ttf */; };
@@ -31,6 +31,8 @@
 		1C91FBB12E9E3ECC0003415B /* HealthKitBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HealthKitBridge.h; sourceTree = "<group>"; };
 		1C91FBB22E9E3ECC0003415B /* HealthKitBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HealthKitBridge.m; sourceTree = "<group>"; };
 		1C91FBB42E9E3ED30003415B /* liftlogic-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "liftlogic-Bridging-Header.h"; sourceTree = "<group>"; };
+		1CC41DE52F73BF8100DD3FF5 /* main.jsbundle */ = {isa = PBXFileReference; lastKnownFileType = text; path = main.jsbundle; sourceTree = "<group>"; };
+		1CC41DE72F7409F600DD3FF5 /* main.jsbundle */ = {isa = PBXFileReference; lastKnownFileType = text; path = main.jsbundle; sourceTree = "<group>"; };
 		1CF7EBB92E9585F200009D32 /* main.jsbundle */ = {isa = PBXFileReference; lastKnownFileType = text; path = main.jsbundle; sourceTree = "<group>"; };
 		1CF7EBBB2E9A548400009D32 /* liftlogic.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = liftlogic.entitlements; path = liftlogic/liftlogic.entitlements; sourceTree = "<group>"; };
 		2CEDF59C222A4BDB9C5E1813 /* SourceSansPro-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "SourceSansPro-Regular.ttf"; path = "../src/assets/font/SourceSansPro-Regular.ttf"; sourceTree = "<group>"; };
@@ -88,6 +90,8 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
+				1CC41DE52F73BF8100DD3FF5 /* main.jsbundle */,
+				1CC41DE72F7409F600DD3FF5 /* main.jsbundle */,
 				1C91FBB12E9E3ECC0003415B /* HealthKitBridge.h */,
 				1C91FBB22E9E3ECC0003415B /* HealthKitBridge.m */,
 				1CF7EBB92E9585F200009D32 /* main.jsbundle */,
@@ -147,6 +151,7 @@
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				0296930D7C2793D486F3E69E /* [CP] Embed Pods Frameworks */,
 				8C8B9E81D9D1397018C35345 /* [CP] Copy Pods Resources */,
+				1CC41FAC2F74A2ED00DD3FF5 /* ShellScript */,
 			);
 			buildRules = (
 			);
@@ -193,10 +198,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1CC41DE82F7409F600DD3FF5 /* main.jsbundle in Resources */,
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				DA2EAE5DACFF62E6058C9191 /* PrivacyInfo.xcprivacy in Resources */,
-				1CF7EBBA2E9585F200009D32 /* main.jsbundle in Resources */,
 				1C2DCE4B2E90E5200085A62C /* beep.mp3 in Resources */,
 				1C2DCE4C2E90E5200085A62C /* camerashutter.mp3 in Resources */,
 				9BF5DD19047E4FF581169341 /* SourceSansPro-Bold.ttf in Resources */,
@@ -210,6 +215,7 @@
 /* Begin PBXShellScriptBuildPhase section */
 		00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -244,6 +250,24 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-liftlogic/Pods-liftlogic-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		1CC41FAC2F74A2ED00DD3FF5 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cp -r \"$SRCROOT/assets/.\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/assets/\"\n\n";
 		};
 		8C8B9E81D9D1397018C35345 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -311,11 +335,9 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = liftlogic/liftlogic.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = QGKGM7S9PT;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = QGKGM7S9PT;
 				ENABLE_BITCODE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
@@ -456,7 +478,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
 				PRODUCT_NAME = liftlogic;
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Provisioning Profile Liftlogic";
 				SWIFT_OBJC_BRIDGING_HEADER = "liftlogic-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -472,11 +493,9 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = liftlogic/liftlogic.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = QGKGM7S9PT;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = QGKGM7S9PT;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"\"${PODS_ROOT}/Headers/Public\"",
@@ -616,7 +635,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
 				PRODUCT_NAME = liftlogic;
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Provisioning Profile Liftlogic";
 				SWIFT_OBJC_BRIDGING_HEADER = "liftlogic-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";

@@ -1,12 +1,12 @@
-import React, {memo, useMemo, useCallback} from 'react';
-import {StyleSheet, Text, View, TouchableOpacity} from 'react-native';
-import {useSelector} from 'react-redux';
-import {Colors} from '~/style';
-import {Gstyles} from '~/style/Gstyles';
-import {space_12, space_4} from '~/constants';
-import {scale} from '~/utils/styles';
-import {calculationRIR} from '~/functions';
-import {ExerciseSetsRIRProps} from '~/types/previewWorkout';
+import React, { memo, useMemo, useCallback } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { useSelector } from 'react-redux';
+import { Colors } from '~/style';
+import { Gstyles } from '~/style/Gstyles';
+import { space_12, space_4 } from '~/constants';
+import { scale } from '~/utils/styles';
+import { calculationRIR } from '~/functions';
+import { ExerciseSetsRIRProps } from '~/types/previewWorkout';
 
 // Custom Hooks
 const useRIR = (weekReload: number, startWeek: number) => {
@@ -16,7 +16,7 @@ const useRIR = (weekReload: number, startWeek: number) => {
 };
 
 // Components
-const SetsDisplay = memo(({sets}: {sets?: number}) => {
+const SetsDisplay = memo(({ sets }: { sets?: number }) => {
   return (
     <View style={styles.center}>
       <Text style={[Gstyles.txt_10_Gray_300, styles.marginRight]}>sets:</Text>
@@ -24,7 +24,7 @@ const SetsDisplay = memo(({sets}: {sets?: number}) => {
     </View>
   );
 });
-const AddComment = memo(({addComment}: {addComment: () => void}) => {
+const AddComment = memo(({ addComment }: { addComment: () => void }) => {
   return (
     <TouchableOpacity style={styles.center} onPress={addComment}>
       <View style={styles.viewAddComment}>
@@ -52,12 +52,14 @@ const RIRDisplay = memo(
             Gstyles.flexDirectionRow,
             styles.viewRIRMain,
           ]}
-          onPress={onPress}>
+          onPress={onPress}
+        >
           <Text style={Gstyles.txt_13_bold_Red}>{rirValue}</Text>
           <Text
             style={[
               showModalRIR ? Gstyles.txt_13_bold_Red : Gstyles.txt_10_Gray_400,
-            ]}>
+            ]}
+          >
             RIR
           </Text>
         </TouchableOpacity>

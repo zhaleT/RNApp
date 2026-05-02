@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {navigate} from '~/navigation/Methods';
+import { navigate } from '~/navigation/Methods';
 import {
   setEndDiet,
   setFinishOnBoardingDiet,
@@ -19,7 +19,7 @@ import {
   setStep7,
   setStep8,
 } from '~/store/onboardingDiet/onboardingDietSlice';
-import {useSelector, useDispatch} from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import uuid from 'react-native-uuid';
 import moment from 'moment';
 import {
@@ -39,10 +39,14 @@ import {
   roundToFive,
   TimeToNumber,
 } from '~/functions';
-import {dietModel, endDiet, setAddValue} from '~/store/diet/dietSlice';
-import notifee, {AndroidImportance, TriggerType} from '@notifee/react-native';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {RootState} from '~/store';
+import {
+  dietModel,
+  remove as endDiet,
+  insert as setAddValue,
+} from '~/store/diet/dietSlice';
+import notifee, { AndroidImportance, TriggerType } from '@notifee/react-native';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { RootState } from '~/store';
 import {
   ActivityLevelItemProps,
   DietItem,
@@ -57,19 +61,15 @@ import {
   TimeAction,
   TimeStateProps,
 } from '~/types/onBoarding';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 import {
   itemWeightOnboardingDietKG,
   itemWeightOnboardingDietLB,
 } from '~/constants';
-import {setIsOnboarding} from '~/store/user/userSlice';
-import {useIsFocused} from '@react-navigation/core';
-import {
-  saveDietDB,
-  saveEndOtherOnboardingDietDB,
-  syncOnboardingDiet,
-} from '~/functions/savaDataDiet';
-import {syncUserSetting} from '~/functions/saveDataOther';
+import { setIsOnboarding } from '~/store/user/userSlice';
+import { useIsFocused } from '@react-navigation/core';
+import { saveEndOtherOnboardingDietDB } from '~/functions/savaDataDiet';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 export const useOnBoardingStep1 = () => {
   const dispatch = useDispatch();
@@ -77,10 +77,10 @@ export const useOnBoardingStep1 = () => {
   const onboardingDiet = useSelector(
     (state: RootState) => state?.onboardingDiet.value,
   );
-  const {sex, mu, heightTall} = useSelector(
+  const { sex, mu, heightTall } = useSelector(
     (state: RootState) => state?.user?.value,
   );
-  const {bodyFat, weight, age} = useSelector(
+  const { bodyFat, weight, age } = useSelector(
     (state: RootState) => state?.onboardingDiet?.value,
   );
   const diets = useSelector((state: RootState) => state?.diet?.value);
@@ -88,7 +88,7 @@ export const useOnBoardingStep1 = () => {
     Reducer<EventStep1, EventStep1Action>
   >(
     (prev, next) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       persentWeight: bodyFat,
@@ -108,7 +108,24 @@ export const useOnBoardingStep1 = () => {
     } as EventStep1,
   );
   const isFirstLoaded = useRef(false);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   useEffect(() => {
+    if (!checkNetwork()) return;
     if (isFirstLoaded.current) {
       return;
     }
@@ -125,6 +142,7 @@ export const useOnBoardingStep1 = () => {
     netInfo.isConnected,
     netInfo.isInternetReachable,
     onboardingDiet.id,
+    checkNetwork,
   ]);
   const itemsWeight: string[] = useMemo(() => {
     if (mu === '1') {
@@ -151,6 +169,7 @@ export const useOnBoardingStep1 = () => {
   });
 
   const onClick = useCallback(() => {
+    if (!checkNetwork()) return;
     if (Event.persentWeight != null && Event.ageConfirm != null) {
       const bmr =
         sex === '1'
@@ -215,6 +234,7 @@ export const useOnBoardingStep1 = () => {
     heightTall,
     mu,
     sex,
+    checkNetwork,
   ]);
   const checkDisabled = useMemo(() => {
     return !(
@@ -242,11 +262,12 @@ export const useOnBoardingStep1 = () => {
 
   useEffect(() => {
     setTimeout(() => {
-      updateEvent({showModal: weight == null || age == null});
+      updateEvent({ showModal: weight == null || age == null });
     }, 100);
   }, [weight, age]);
   const onSubmitEditing = useCallback(
     (val: any) => {
+      if (!checkNetwork()) return;
       const bmiValue = calculateBMI(val.nativeEvent.text);
       if (bmiValue < 17) {
         dispatch(
@@ -267,10 +288,11 @@ export const useOnBoardingStep1 = () => {
         });
       }
     },
-    [calculateBMI, dispatch],
+    [calculateBMI, checkNetwork, dispatch],
   );
   const onEndEditing = useCallback(
     (val: any) => {
+      if (!checkNetwork()) return;
       const bmiValue = calculateBMI(val.nativeEvent.text);
       if (bmiValue < 17) {
         dispatch(
@@ -291,7 +313,7 @@ export const useOnBoardingStep1 = () => {
         });
       }
     },
-    [calculateBMI, dispatch],
+    [calculateBMI, checkNetwork, dispatch],
   );
   return {
     calculateBMI,
@@ -309,9 +331,15 @@ export const useOnBoardingStep1 = () => {
 };
 export const useOnBoardingStep4 = () => {
   const dispatch = useDispatch();
-  const {dietStartDate, dietEndDate, targetWeight, weight, dietGoal, dietType} =
-    useSelector((state: RootState) => state?.onboardingDiet?.value);
-  const {mu} = useSelector((state: RootState) => state?.user?.value);
+  const {
+    dietStartDate,
+    dietEndDate,
+    targetWeight,
+    weight,
+    dietGoal,
+    dietType,
+  } = useSelector((state: RootState) => state?.onboardingDiet?.value);
+  const { mu } = useSelector((state: RootState) => state?.user?.value);
 
   const startDates = useMemo(() => {
     return GetDatesArrayPicker(
@@ -356,7 +384,7 @@ export const useOnBoardingStep4 = () => {
         );
       });
     }
-    let newItems: {value: string; label: string}[] = [];
+    let newItems: { value: string; label: string }[] = [];
     items.forEach(item => {
       newItems.push({
         value: item,
@@ -404,7 +432,7 @@ export const useOnBoardingStep4 = () => {
     Reducer<EventStep4, EventStep4Action>
   >(
     (prev, next) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       showStartDate: false,
@@ -424,7 +452,7 @@ export const useOnBoardingStep4 = () => {
     } as EventStep4,
   );
 
-  const [endDates, setEndDates] = useState<{value: string; label: string}[]>(
+  const [endDates, setEndDates] = useState<{ value: string; label: string }[]>(
     [],
   );
   const [showWarningEndDate, setShowWarningEndDate] = useState({
@@ -432,8 +460,24 @@ export const useOnBoardingStep4 = () => {
     txt: '',
     changeWeight: false,
   });
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const onClick = useCallback(() => {
+    if (!checkNetwork()) return;
     dispatch(
       setStep4({
         dietStartDate: Event.dateStart,
@@ -746,14 +790,14 @@ export const useOnBoardingStep4 = () => {
 };
 export const useOnBoardingStep5 = () => {
   const dispatch = useDispatch();
-  const {sleepTime} = useSelector(
+  const { sleepTime } = useSelector(
     (state: RootState) => state?.onboardingDiet?.value,
   );
   const [showModal, setShowModal] = useState(false);
   const [showModalDesc, setShowModalDesc] = useState(false);
   const [isBlur, setBlur] = useState(false);
   const [showBtnContinue, setShowBtnContinue] = useState(true);
-  const [error, setError] = useState<{id: number | null; error: boolean}>({
+  const [error, setError] = useState<{ id: number | null; error: boolean }>({
     id: null,
     error: false,
   });
@@ -770,7 +814,24 @@ export const useOnBoardingStep5 = () => {
         itemsActive[itemsActive.length - 1]?.selectDays?.length > 0)
     );
   }, [items]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const onClick = useCallback(() => {
+    if (!checkNetwork()) return;
     dispatch(
       setStep5({
         sleepTime: JSON.stringify(
@@ -785,10 +846,11 @@ export const useOnBoardingStep5 = () => {
       }),
     );
     navigate('OnBoardingScreenStep6');
-  }, [dispatch, items]);
+  }, [dispatch, items, checkNetwork]);
 
   const submite = useCallback(
-    ({timeStart, timeEnd, days, id}: OnboardingDeitTimeItemProps) => {
+    ({ timeStart, timeEnd, days, id }: OnboardingDeitTimeItemProps) => {
+      if (!checkNetwork()) return;
       const indexItem = items.findIndex(p => p.id === id);
       const item = items[indexItem];
       item.timeStart = timeStart;
@@ -806,9 +868,9 @@ export const useOnBoardingStep5 = () => {
       if (!errorFleg) {
         setItems([...items]);
       }
-      setError({error: errorFleg, id: id});
+      setError({ error: errorFleg, id: id });
     },
-    [dispatch, items],
+    [dispatch, items, checkNetwork],
   );
   const deleteItem = useCallback(
     (id: number) => {
@@ -851,14 +913,14 @@ export const useOnBoardingStep6 = () => {
   const [isBlur, setBlur] = useState(false);
   const [showBtnContinue, setShowBtnContinue] = useState(true);
 
-  const {workoutTime} = useSelector(
+  const { workoutTime } = useSelector(
     (state: RootState) => state?.onboardingDiet?.value,
   );
 
   const [error, setError] = useState<{
     id: number | null;
     error: boolean;
-  }>({id: null, error: false});
+  }>({ id: null, error: false });
   const [items, setItems] = useState<OnboardingDeitTimeItemProps[]>(
     workoutTime != null ? JSON.parse(workoutTime) : [],
   );
@@ -871,9 +933,25 @@ export const useOnBoardingStep6 = () => {
         itemsActive[itemsActive.length - 1]?.selectDays.length > 0)
     );
   }, [items]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const changeItem = useCallback(
     (timeStart: string, timeEnd: string, days: string[], id: number) => {
+      if (!checkNetwork()) return;
       let errorFlage = false;
       const indexItem = items.findIndex(p => p.id === id);
       items
@@ -898,9 +976,9 @@ export const useOnBoardingStep6 = () => {
         item.selectDays = errorFlage ? [] : days;
         setItems([...items]);
       }
-      setError({error: errorFlage, id: id});
+      setError({ error: errorFlage, id: id });
     },
-    [dispatch, items],
+    [dispatch, items, checkNetwork],
   );
   const deleteItem = useCallback(
     (id: number) => {
@@ -918,6 +996,7 @@ export const useOnBoardingStep6 = () => {
     [error.id, items],
   );
   const onClick = useCallback(() => {
+    if (!checkNetwork()) return;
     const itemsActive = items.filter(
       p =>
         p.timeStart !== '' &&
@@ -942,7 +1021,7 @@ export const useOnBoardingStep6 = () => {
       }),
     );
     navigate('OnBoardingScreenStep7');
-  }, [dispatch, items]);
+  }, [dispatch, items, checkNetwork]);
 
   const checkDisableBtn = useMemo(() => {
     return items.find(
@@ -976,8 +1055,10 @@ export const useOnBoardingStep7 = () => {
   const [error, setError] = useState<{
     id: number | null;
     error: boolean;
-  }>({id: null, error: false});
-  const {busyTime} = useSelector((state: any) => state?.onboardingDiet?.value);
+  }>({ id: null, error: false });
+  const { busyTime } = useSelector(
+    (state: any) => state?.onboardingDiet?.value,
+  );
   const [showBtnContinue, setShowBtnContinue] = useState(true);
   const [items, setItems] = useState<OnboardingDeitTimeItemProps[]>(
     busyTime != null ? JSON.parse(busyTime) : [],
@@ -991,8 +1072,25 @@ export const useOnBoardingStep7 = () => {
         itemsActive[itemsActive.length - 1]?.selectDays.length > 0)
     );
   }, [items]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const changeItem = useCallback(
     (timeStart: string, timeEnd: string, days: string[], id: number) => {
+      if (!checkNetwork()) return;
       const indexItem = items.findIndex(p => p.id == id);
       const item = items[indexItem];
       item.timeStart = timeStart;
@@ -1010,11 +1108,12 @@ export const useOnBoardingStep7 = () => {
       if (!errorFlage) {
         setItems([...items]);
       }
-      setError({error: errorFlage, id: id});
+      setError({ error: errorFlage, id: id });
     },
-    [dispatch, items],
+    [dispatch, items, checkNetwork],
   );
   const onClick = useCallback(() => {
+    if (!checkNetwork()) return;
     dispatch(
       setStep7({
         busyTime: JSON.stringify(
@@ -1030,7 +1129,7 @@ export const useOnBoardingStep7 = () => {
       }),
     );
     navigate('OnBoardingScreenStep8');
-  }, [dispatch, items]);
+  }, [dispatch, items, checkNetwork]);
   const deleteItem = useCallback(
     (id: number) => {
       const indexItem = items.findIndex(p => p.id === id);
@@ -1079,7 +1178,7 @@ export const useOnBoardingStep8 = () => {
   const [error, setError] = useState<{
     id: number | null;
     error: boolean;
-  }>({id: null, error: false});
+  }>({ id: null, error: false });
   const [items, setItems] = useState<ActivityLevelItemProps[]>(
     activityLevel != null ? JSON.parse(activityLevel) : [],
   );
@@ -1095,9 +1194,25 @@ export const useOnBoardingStep8 = () => {
         itemsActive[itemsActive.length - 1]?.days.length > 0)
     );
   }, [items]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const submite = useCallback(
-    ({value, days, id}: {value: string; days: string[]; id: number}) => {
+    ({ value, days, id }: { value: string; days: string[]; id: number }) => {
+      if (!checkNetwork()) return;
       let errorFlag = false;
 
       const indexItem = items.findIndex(p => p.id === id);
@@ -1122,11 +1237,12 @@ export const useOnBoardingStep8 = () => {
         item.days = errorFlag ? [] : days;
         setItems([...items]);
       }
-      setError({error: errorFlag, id: id});
+      setError({ error: errorFlag, id: id });
     },
-    [dispatch, items],
+    [dispatch, items, checkNetwork],
   );
   const onClick = useCallback(() => {
+    if (!checkNetwork()) return;
     let itemCarbs: any = [];
     const itemsActivity = items.filter(
       p => p.value !== '' && p.days.length > 0 && !p.isDelete,
@@ -1198,6 +1314,7 @@ export const useOnBoardingStep8 = () => {
     targetWeight,
     weight,
     workoutTime,
+    checkNetwork,
   ]);
   const checkOK = useCallback(() => {
     let countSelectedDay = 0;
@@ -1241,15 +1358,15 @@ export const useOnBoardingStep8 = () => {
 };
 export const useOnBoardingStep10 = () => {
   const dispatch = useDispatch();
-  const {userId} = useSelector((state: RootState) => state?.user?.value);
-  const {notoficationTime, dietStartDate, dietEndDate} = useSelector(
+  const { userId } = useSelector((state: RootState) => state?.user?.value);
+  const { notoficationTime, dietStartDate, dietEndDate } = useSelector(
     (state: RootState) => state?.onboardingDiet?.value,
   );
-  const {fat, carbs, protein, meals, workoutTime, sleepTime, busyTime, id} =
+  const { fat, carbs, protein, meals, workoutTime, sleepTime, busyTime, id } =
     useSelector((state: RootState) => state?.onboardingDiet?.value);
   const [Event, updateEvent] = useReducer<Reducer<TimeStateProps, TimeAction>>(
     (prev, next) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       showTime: false,
@@ -1272,8 +1389,25 @@ export const useOnBoardingStep10 = () => {
       return new Date(new Date(date).setMinutes(30));
     }
   }, []);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const doneForAllDay = useCallback(
     (datas: DietItemProps[]) => {
+      if (!checkNetwork()) return;
       let items: DietItem[] = [];
       const formatStartDate = formatDate3(dietStartDate);
       const numWeeks = dietEndDate?.split('~')[1].split(' ')[0];
@@ -1290,7 +1424,7 @@ export const useOnBoardingStep10 = () => {
       );
       datesDay?.forEach(date => {
         const dataDays = datas.filter(
-          (p: {day: string}) => p.day === date.split(',')[0].split(' ')[0],
+          (p: { day: string }) => p.day === date.split(',')[0].split(' ')[0],
         );
         dataDays?.forEach((element: any) => {
           const item = {
@@ -1329,7 +1463,14 @@ export const useOnBoardingStep10 = () => {
         navigate('PreviewDiet');
       }, 1000);
     },
-    [Event.dayValues, Event.time, dietEndDate, dietStartDate, dispatch],
+    [
+      Event.dayValues,
+      Event.time,
+      dietEndDate,
+      dietStartDate,
+      dispatch,
+      checkNetwork,
+    ],
   );
   const nutritionalValue = useCallback(
     (data: DietProps[]) => {
@@ -1339,7 +1480,7 @@ export const useOnBoardingStep10 = () => {
         const mealsDayCount = item.value.length;
 
         const carbsDay = JSON.parse(carbs || '').find(
-          (p: {day: string}) => p.day === item.day,
+          (p: { day: string }) => p.day === item.day,
         ).carbs;
 
         let dataDiet: DietItemProps[] = [];
@@ -1347,7 +1488,7 @@ export const useOnBoardingStep10 = () => {
         let carbsItemReminder = carbsDay;
         let fatItemReminder = Number(fat) || 0;
         const postWorkoutItem = item.value.find(
-          (p: {type: string}) => p.type === 'post-workout',
+          (p: { type: string }) => p.type === 'post-workout',
         );
         if (postWorkoutItem) {
           const carbsItem =
@@ -1384,7 +1525,7 @@ export const useOnBoardingStep10 = () => {
           dataDiet.push(itemCurrentDiet);
         }
         const preWorkoutItem = item.value.find(
-          (p: {type: string}) => p.type === 'pre-workout',
+          (p: { type: string }) => p.type === 'pre-workout',
         );
         if (preWorkoutItem) {
           const carbsItem =
@@ -1447,7 +1588,7 @@ export const useOnBoardingStep10 = () => {
           });
         }
         dataDiet = dataDiet.sort(
-          (a: {timeNumer: number}, b: {timeNumer: number}) =>
+          (a: { timeNumer: number }, b: { timeNumer: number }) =>
             a.timeNumer < b.timeNumer ? -1 : a.timeNumer > b.timeNumer ? 1 : 0,
         );
         datasDiet = [...datasDiet, ...dataDiet];
@@ -1484,7 +1625,7 @@ export const useOnBoardingStep10 = () => {
         return null;
       };
       const sleepTimeDay = JSON.parse(sleepTime || '').filter(
-        (p: {selectDays: string[]}) => p.selectDays.includes(day),
+        (p: { selectDays: string[] }) => p.selectDays.includes(day),
       ) as OnboardingDeitTimeItemProps[];
 
       const itemWithMaxDuration = findItemWithMaxDuration(
@@ -1492,10 +1633,10 @@ export const useOnBoardingStep10 = () => {
       ) as OnboardingDeitTimeItemProps | null;
 
       const workoutTimeDay = JSON.parse(workoutTime || '').find(
-        (p: {selectDays: string[]}) => p.selectDays.includes(day),
+        (p: { selectDays: string[] }) => p.selectDays.includes(day),
       ) as OnboardingDeitTimeItemProps;
       let busyTimeDay = JSON.parse(busyTime || '').filter(
-        (p: {selectDays: string[]}) => p.selectDays.includes(day),
+        (p: { selectDays: string[] }) => p.selectDays.includes(day),
       ) as OnboardingDeitTimeItemProps[];
       if (sleepTimeDay.length > 1) {
         busyTimeDay.push(
@@ -1503,7 +1644,7 @@ export const useOnBoardingStep10 = () => {
         );
       }
       const mealsDay = JSON.parse(meals || '').find(
-        (p: {day: string}) => p.day.slice(0, 3) === day,
+        (p: { day: string }) => p.day.slice(0, 3) === day,
       );
       const wakeUp = itemWithMaxDuration
         ? new Date(
@@ -1889,7 +2030,7 @@ export const useOnBoardingStep10 = () => {
     (textTitle: string) => {
       const index = Event.dayValues.findIndex((p: string) => p === textTitle);
       if (index === -1) {
-        updateEvent({dayValues: [...Event.dayValues, textTitle]});
+        updateEvent({ dayValues: [...Event.dayValues, textTitle] });
       } else {
         updateEvent({
           dayValues: Event.dayValues.filter((p: string) => p !== textTitle),
@@ -1939,7 +2080,7 @@ export const usePreviewDiet = () => {
     (state: RootState) => state?.onboardingDiet?.value,
   );
 
-  const {mu, userId} = useSelector((state: RootState) => state?.user?.value);
+  const { mu, userId } = useSelector((state: RootState) => state?.user?.value);
 
   const [Event, updateEvent] = useReducer(
     (
@@ -1974,7 +2115,7 @@ export const usePreviewDiet = () => {
         saveDBItems?: boolean;
       },
     ) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       listData: [],
@@ -2069,27 +2210,27 @@ export const usePreviewDiet = () => {
     if (isFocused) {
       const sleepTimeDay =
         sleepTime &&
-        JSON.parse(sleepTime).find((p: {selectDays: string[]}) =>
+        JSON.parse(sleepTime).find((p: { selectDays: string[] }) =>
           p.selectDays.includes(Event.daySelected),
         );
       const workoutTimeDay =
         workoutTime &&
-        JSON.parse(workoutTime).find((p: {selectDays: string[]}) =>
+        JSON.parse(workoutTime).find((p: { selectDays: string[] }) =>
           p.selectDays.includes(Event.daySelected),
         );
       const mealDay =
         meals &&
         JSON.parse(meals).find(
-          (p: {day: string}) => p.day.slice(0, 3) === Event.daySelected,
+          (p: { day: string }) => p.day.slice(0, 3) === Event.daySelected,
         );
       const activityLevelDay =
         activityLevel &&
-        JSON.parse(activityLevel).find((p: {days: string[]}) =>
+        JSON.parse(activityLevel).find((p: { days: string[] }) =>
           p.days.includes(Event.daySelected),
         );
       const busyTimeDay =
         busyTime &&
-        JSON.parse(busyTime).find((p: {selectDays: string[]}) =>
+        JSON.parse(busyTime).find((p: { selectDays: string[] }) =>
           p.selectDays.includes(Event.daySelected),
         );
       const itemsData = oneWeekData(data).filter(
@@ -2130,20 +2271,24 @@ export const usePreviewDiet = () => {
     busyTime,
     oneWeekData,
   ]);
-  useEffect(() => {
-    if (
-      Event.saveDBItems &&
-      netInfo.isConnected &&
-      netInfo.isInternetReachable
-    ) {
-      if (!onboardingDiet.isSaveDB) {
-        syncOnboardingDiet(onboardingDiet);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
       }
-      saveDietDB();
-      syncUserSetting();
-    }
-  }, [Event.saveDBItems, netInfo, onboardingDiet, userId]);
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const onClick = useCallback(async () => {
+    if (!checkNetwork()) return;
     dispatch(setFinishOnBoardingDiet());
     dispatch(setIsOnboarding());
     onCreateTriggerNotification();

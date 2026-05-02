@@ -13,6 +13,8 @@ import {
   Alert,
   PermissionsAndroid,
 } from 'react-native';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 // Native Modules
 const { HealthKitBridge, StepCounter } = NativeModules;
@@ -44,11 +46,26 @@ export const useHome = () => {
     (state: RootState) => state.userMesocycleDays.value,
   );
 
-  // Manual Input
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
   const manualInput = useCallback(() => {
+    if (!checkNetwork()) return;
     setShowAllowGoogleFit(false);
     dispatch(setAllowGoogleFit(false));
-  }, [dispatch]);
+  }, [checkNetwork, dispatch]);
 
   // ==================== iOS HealthKit ====================
 
@@ -70,7 +87,6 @@ export const useHome = () => {
   // ==================== Android Step Counter ====================
 
   const getStepCounterSteps = useCallback(async () => {
-    debugger;
     if (Platform.OS !== 'android' || !StepCounter) {
       return;
     }
@@ -128,6 +144,7 @@ export const useHome = () => {
   }, []);
 
   const initializeStepCounter = useCallback(async () => {
+    if (!checkNetwork()) return false;
     if (Platform.OS !== 'android' || !StepCounter) {
       console.log('⚠️ StepCounter not available');
       return false;
@@ -165,10 +182,11 @@ export const useHome = () => {
       Alert.alert('Error', `Could not start step counter: ${error}`);
       return false;
     }
-  }, [dispatch, requestActivityPermission]);
+  }, [checkNetwork, dispatch, requestActivityPermission]);
 
   React.useEffect(() => {
     const initHealth = async () => {
+      if (!checkNetwork()) return;
       if (!isFocused) return;
 
       // iOS - HealthKit
@@ -227,6 +245,7 @@ export const useHome = () => {
     initializeStepCounter,
     getStepCounterSteps,
     getHealthKitData,
+    checkNetwork,
   ]);
 
   // ==================== Auto-refresh ====================

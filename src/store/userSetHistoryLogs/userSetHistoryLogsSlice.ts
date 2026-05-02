@@ -1,4 +1,4 @@
-import {createSlice} from '@reduxjs/toolkit';
+import { createSlice } from '@reduxjs/toolkit';
 
 export type userSetHistoryLogsModel = {
   id: string | null;
@@ -50,21 +50,12 @@ export const userSetHistoryLogsSlice = createSlice({
     updateSetsHistory: (state, action) => {
       const newItems = state.value.map(set => {
         const found = action.payload.find(el => el.id === set.id);
-        return found ? {...set, ...found} : set;
+        return found ? { ...set, ...found } : set;
       });
       state.value = newItems;
     },
     deleteSetHistoryMesocycle: (state, action) => {
-      state.value = state.value.map(set => {
-        const found = action.payload.find(el => el == set.id);
-        return found
-          ? {
-              ...set,
-              isDelete: true,
-              isSaveDB: false,
-            }
-          : set;
-      });
+      state.value = state.value.filter(set => !action.payload.includes(set.id));
     },
     deleteUserSetHistory: (state, action) => {
       state.value = state.value.filter(

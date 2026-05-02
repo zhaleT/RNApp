@@ -20,7 +20,7 @@ import {
   ClientsCard,
 } from '~/components';
 import { Gstyles } from '~/style/Gstyles';
-import { addAndUpdateUserMesocycle } from '~/store/userMesocycle/userMesocycleSlice';
+import { update as addAndUpdateUserMesocycle } from '~/store/userMesocycle/userMesocycleSlice';
 import { RootState, store } from '~/store';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -31,7 +31,6 @@ import {
 } from '~/store/user/action';
 import { emptyAllTables } from '~/services/sqllite/db';
 import { removeCombotAgo } from '~/store/combo/comboSlice';
-import { removeCustomFavFood } from '~/store/customFoodTemp/customFoodTempSlice';
 import {
   setCardioHistoryVer,
   setWeeklyChekinVer,
@@ -48,7 +47,6 @@ import {
   setRestDataVer,
 } from '~/store/dataUserVersion/dataUserVersionSlice';
 import { deletedataVersion } from '~/store/dataVersion/dataVersionSlice';
-import { deleteDiet } from '~/store/diet/dietSlice';
 import { deleteFavFood } from '~/store/favFood/favFoodSlice';
 import { deleteOnboardingDiet } from '~/store/onboardingDiet/onboardingDietSlice';
 import { deleteCardioHistory } from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
@@ -58,7 +56,8 @@ import { updateCurrentUserMesocycleExercises } from '~/store/userMesocycleExerci
 import { updateCurrentSets } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
 import { deleteWeeklyChekin } from '~/store/weeklyChekin/weeklyChekinSlice';
 import { setAlertMsg } from '~/store/alertToast/alertSlice';
-import { updateUser, updateUserForClient } from '~/store/user/userSlice';
+import { updateUserForClient } from '~/store/user/userSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 interface userAccessGrantsProsp {
   id: string;
@@ -82,8 +81,24 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
   const [isBlur, setIsBlur] = useState(false);
 
   const userSetting = useSelector((state: RootState) => state?.user?.value);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const fetchAccessibleAccounts = useCallback(async () => {
+    if (!checkNetwork()) return;
     try {
       setLoading(true);
       const currentUserId =
@@ -118,18 +133,18 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
   }, [fetchAccessibleAccounts]);
   const changeUser = useCallback(
     async isSameUser => {
+      if (!checkNetwork()) return;
       await emptyAllTables();
       // dispatch(deleteInfoUser());
       dispatch(deleteCardioHistory());
       dispatch(deleteWeeklyChekin());
       dispatch(deletedataVersion());
-      dispatch(removeCustomFavFood());
       dispatch(addAndUpdateUserMesocycle(null));
       dispatch(updateCurrentUserMesocycleDays([]));
       dispatch(updateCurrentUserMesocycleExercises([]));
       dispatch(updateCurrentSets([]));
       dispatch(deleteOnboardingDiet());
-      dispatch(deleteDiet());
+      // dispatch(deleteDiet());
       dispatch(removeCombotAgo());
       dispatch(deleteFavFood());
       dispatch(setCardioHistoryVer(false));
@@ -164,6 +179,7 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
   const handleRevokeAccess = useCallback(
     async (id: string) => {
       try {
+        if (!checkNetwork()) return;
         const res = await revokeUserAccessArants(id);
         if (res?.error?.message === txtErrorConnection) {
           dispatch(
@@ -186,6 +202,7 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
   );
   const accessAccount = useCallback(
     async (ownerId: string) => {
+      if (!checkNetwork()) return;
       const coacheId = userSetting.userId;
       const coacheEmail = userSetting.email;
 
@@ -225,9 +242,10 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
         await changeUser(true);
       }
     },
-    [changeUser, dispatch, userSetting.email, userSetting.userId],
+    [changeUser, dispatch, userSetting.email, userSetting.userId, checkNetwork],
   );
   const exitAccount = useCallback(async () => {
+    if (!checkNetwork()) return;
     const resUser = await store.dispatch(
       getUserAction(
         userSetting.coacheId === '' || userSetting.coacheId == null
@@ -271,7 +289,7 @@ const ClientsScreen: React.FC<{}> = memo(({}) => {
       await changeUser(true);
     }
     // }
-  }, [changeUser, dispatch, userSetting]);
+  }, [changeUser, dispatch, userSetting, checkNetwork]);
 
   return (
     <ImageBackground>

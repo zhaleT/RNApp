@@ -1,9 +1,5 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {
-  setOnboardingDietAction,
-  getOnboardingDietAction,
-  updateOnboardingDietAction,
-} from './action';
+import { createSlice } from '@reduxjs/toolkit';
+import { getOnboardingDietAction } from './action';
 
 export interface onboardingDietModel {
   id: string;
@@ -145,7 +141,6 @@ export const onboardingDietSlice = createSlice({
     },
     setUpdateDate: state => {
       state.value.updateDate = new Date().toISOString();
-      state.value.isSaveDB = false;
     },
     deleteOnboardingDiet: state => {
       state.value = initialState.value;
@@ -170,22 +165,6 @@ export const onboardingDietSlice = createSlice({
       } else {
         state.error = action.payload.error?.message || '';
         state.loading = false;
-      }
-    });
-    builder.addCase(setOnboardingDietAction.fulfilled, (state, action) => {
-      if (action.payload?.isSuccess && action.payload?.data) {
-        state.value = action.payload.data[0];
-        state.value.isSaveDB = true;
-        state.error = '';
-        state.loading = false;
-      } else {
-        state.error = action.payload.error?.message || '';
-        state.loading = false;
-      }
-    });
-    builder.addCase(updateOnboardingDietAction.fulfilled, (state, action) => {
-      if (action.payload.isSuccess) {
-        state.value.isSaveDB = true;
       }
     });
   },

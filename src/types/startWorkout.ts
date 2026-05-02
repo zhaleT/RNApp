@@ -1,6 +1,6 @@
-import {userMesocycleModel} from '~/store/userMesocycle/userMesocycleSlice';
-import {userMesocycleDayModel} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {userMesocycleExercisesModel} from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
+import { userMesocycleModel } from '~/store/userMesocycle/userMesocycleSlice';
+import { userMesocycleDayModel } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { userMesocycleExercisesModel } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
 
 export interface WorkoutScreenProps {
   route: {
@@ -58,14 +58,14 @@ export interface ListExerciseProps {
   move: (type: string, item: ItemStartWorkout) => void;
   setBlur: (value: boolean) => void;
   showMenu: boolean;
-  rootSetAndRepsScreen: (exercise: ItemStartWorkout) => void;
-  missingFeedback: userMesocycleExercisesModel[];
+  rootSetAndRepsScreen: (item: ItemStartWorkout) => void;
+  missingFeedback: any[];
   exerciseIdMove: string | null;
   draggingIndex: number | null;
-  handleDragDrop: (dragIndex: number, dropIndex: number) => void;
+  handleDragDrop: (from: number, to: number) => void;
   handleDragStart: (index: number) => void;
-  setExerciseIdMove?: (value: string | null) => void;
-  setDropZoneIndex: (index: number | null) => void;
+  setExerciseIdMove: (value: string | null) => void;
+  setDropZoneIndex: (value: number | null) => void;
   dropZoneIndex: number | null;
 }
 export interface ExerciseProps {
@@ -90,6 +90,7 @@ export interface StartedWorkoutCardProps {
   onPress: () => void;
   children: React.ReactNode;
   isMissingFeedback?: boolean;
+  backgroundColor?: string;
 }
 export interface DayItemProps {
   day: userMesocycleDayModel;

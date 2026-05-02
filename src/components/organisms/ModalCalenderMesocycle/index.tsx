@@ -300,7 +300,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     flexDirection: 'row',
-    width: '85%',
   },
   viewItem: {
     borderRadius: 5,

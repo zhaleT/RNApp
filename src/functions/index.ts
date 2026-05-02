@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef } from 'react';
 import uuid from 'react-native-uuid';
 import moment from 'moment';
 import { monthNames } from '~/constants';
-import NetInfo from '@react-native-community/netinfo';
-import { syncAllData } from '~/services/sqllite/db';
 import Sound from 'react-native-sound';
 
 export const groupBy = (xs: any[], key: string | number) => {
@@ -33,18 +31,18 @@ export const initializeSets = (
       startTime: isFierstWeek ? nowDate : null,
       weight: isFierstWeek ? 200 : null,
       reps: isFierstWeek ? 10 : null,
-      isSelected: i === 0,
+      // isSelected: i === 0 ? 1 : 0,
       notes: null,
       injuries: null,
       weightOffer: isFierstWeek ? 200 : null,
       repsOffer: isFierstWeek ? 10 : null,
       userMesocycleExercisesId: idExercise,
-      isSaveDB: false,
-      isDelete: false,
+      // isSaveDB: false,
+      // isDelete: false,
       index: i,
       userMesocycleId: idUserMesocycle,
       setType: 0,
-      skip: false,
+      skip: 0,
       userId: userId,
       steps: 0,
       baseWeight: isFierstWeek ? 200 : null,
@@ -332,14 +330,6 @@ export const groupByDate = data => {
     }
     return acc;
   }, []);
-};
-export const checkInternetAndSync = () => {
-  NetInfo.fetch().then(state => {
-    if (state.isConnected) {
-      console.log('data is syncing');
-      syncAllData();
-    }
-  });
 };
 export const getDaysBetweenDates = (date1, date2) => {
   const d1 = new Date(date1);

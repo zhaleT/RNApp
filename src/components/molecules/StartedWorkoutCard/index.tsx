@@ -1,20 +1,29 @@
-import {StyleSheet, View} from 'react-native';
-import React, {memo} from 'react';
-import {scale, verticalScale} from '~/utils/styles';
+import { StyleSheet, View } from 'react-native';
+import React, { memo } from 'react';
+import { scale, verticalScale } from '~/utils/styles';
 import FastImage from 'react-native-fast-image';
-import {ContainerCardMain} from '~/components';
-import {space_12, space_4, space_52, space_68, space_8} from '~/constants';
-import {Gstyles} from '~/style/Gstyles';
-import {StartedWorkoutCardProps} from '~/types/startWorkout';
+import { ContainerCardMain } from '~/components';
+import { space_12, space_4, space_52, space_68, space_8 } from '~/constants';
+import { Gstyles } from '~/style/Gstyles';
+import { StartedWorkoutCardProps } from '~/types/startWorkout';
 
 const Exercise: React.FC<StartedWorkoutCardProps> = memo(
-  ({iconSource, isActive, onPress, children, isMissingFeedback}) => {
+  ({
+    iconSource,
+    isActive,
+    onPress,
+    children,
+    isMissingFeedback,
+    backgroundColor,
+  }) => {
     return (
       <View style={[Gstyles.mainCard]}>
         <ContainerCardMain
           isActive={isActive}
           onPress={() => onPress()}
-          isMissingFeedback={isMissingFeedback}>
+          isMissingFeedback={isMissingFeedback}
+          backgroundColor={backgroundColor}
+        >
           <View style={[Gstyles.flexDirectionRow, styles.contentCard]}>
             <View style={styles.SideBySide}>
               <FastImage
@@ -44,7 +53,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(space_4),
     height: verticalScale(space_68),
   },
-  content: {paddingLeft: scale(space_4)},
+  content: { paddingLeft: scale(space_4) },
   SideBySide: {
     flexDirection: 'row',
     justifyContent: 'flex-start',

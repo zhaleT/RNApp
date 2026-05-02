@@ -143,7 +143,11 @@ const StartedWorkoutScreen: React.FC<WorkoutScreenProps> = memo(
       cancelMoveExe,
       setMove,
       setDraggingIndex,
+      modalId,
     } = useStartWorkoutData(route.params.item);
+    const shouldShowModal =
+      loaded && move.show && (modalId !== null || move.type === 'remove');
+
     return (
       <ImageBackground>
         <TouchableOpacity
@@ -162,6 +166,7 @@ const StartedWorkoutScreen: React.FC<WorkoutScreenProps> = memo(
               data={data}
               activeExercise={activeExercise}
               move={(type: string, item: ItemStartWorkout) => {
+                debugger;
                 if (type === 'replace') {
                   clicExercise({
                     val: item.group,
@@ -266,18 +271,24 @@ const StartedWorkoutScreen: React.FC<WorkoutScreenProps> = memo(
               }}
             />
           )}
-          {loaded && move.show && (
+          {shouldShowModal && (
             <OptionsExerciseList
+              key={modalId} //
               type={move.type}
-              show={move.show}
+              show={true}
               close={() => {
+                console.log('🚪 Close clicked');
                 cancelMoveExe();
               }}
               item={move.item}
               data={data}
-              moveClick={(repeat: boolean) => moveClick(repeat)}
+              moveClick={(repeat: boolean) => {
+                console.log('✅ Confirm clicked');
+                moveClick(repeat);
+              }}
             />
           )}
+
           {loaded && options.show && options.type === 'dismiss' && (
             <DismissWorkout
               show={options.show}

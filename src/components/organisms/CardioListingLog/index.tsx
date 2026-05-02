@@ -47,15 +47,9 @@ import { scale, verticalScale } from '~/utils/styles';
 // import AppleHealthKit from 'react-native-health';
 import { RootState } from '~/store';
 import { Exercise } from '~/types/setsAndReps';
-import {
-  saveDataCardioHistoryLogDB,
-  syncUserCardioHistory,
-} from '~/functions/saveDataOther';
-import {
-  addCardioHistory,
-  userCardioHistoryModel,
-} from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
+import { insert as addCardioHistory } from '~/store/userCardioHistoryLogs/userCardioHistoryLogsSlice';
 import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const schema = yup.object().shape({
   cardioMinute: yup
@@ -148,8 +142,24 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
       setValue('cardioMinute', '');
       setSelected(null);
     }, [setValue]);
+    const checkNetwork = useCallback(
+      (message = 'No internet connection!\nPlease try again when online.') => {
+        if (!syncManager.isOnline) {
+          dispatch(
+            setAlertMsg({
+              aType: 'danger',
+              txtResultSave: message,
+            }),
+          );
+          return false; // ❌ offline
+        }
+        return true; // ✅ online
+      },
+      [dispatch],
+    );
     const saveCardio = useCallback(
       async (formData: { cardioMinute?: string }) => {
+        if (!checkNetwork()) return;
         setBtnLoading(true);
         const isoString = new Date().toISOString();
         const id = await uuid.v4();
@@ -173,29 +183,11 @@ const CardioListingLog: React.FC<CardioListingLogProps> = React.memo(
             txtResultSave: 'Successfully Saved.',
           }),
         );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncUserCardioHistory(CardioItem as userCardioHistoryModel);
-          if (userCardioHistoryLogs?.find(p => !p.isSaveDB && p?.userId)) {
-            saveDataCardioHistoryLogDB([
-              ...userCardioHistoryLogs,
-              CardioItem,
-            ] as userCardioHistoryModel[]);
-          }
-        }
+
         clear();
         setBtnLoading(false);
       },
-      [
-        clear,
-        dispatch,
-        netInfo.isConnected,
-        netInfo.isInternetReachable,
-        selectTime,
-        selected?.name,
-        userCardioHistoryLogs,
-        userId,
-        userMesocycle?.id,
-      ],
+      [clear, dispatch, selectTime, selected?.name, userId, userMesocycle?.id],
     );
 
     const TimeCItem = useCallback(

@@ -84,7 +84,6 @@ export class SubscriptionService {
     try {
       console.log('📞 Creating customer...');
 
-      // 1️⃣ ایجاد Customer
       const { data: customerData, error: customerError } =
         await supabase.functions.invoke('stripe-payment', {
           body: {
@@ -101,7 +100,6 @@ export class SubscriptionService {
 
       console.log('✅ Customer created:', customerData);
 
-      // 2️⃣ ایجاد Subscription
       console.log('📞 Creating subscription...');
       const { data: subscriptionData, error: subscriptionError } =
         await supabase.functions.invoke('stripe-payment', {
@@ -130,14 +128,15 @@ export class SubscriptionService {
       console.error('❌ Error in createSubscription:', error);
 
       if (error.message?.includes('Network request failed')) {
-        throw new Error('مشکل در اتصال به سرور. لطفاً اینترنت خود را چک کنید.');
+        throw new Error(
+          'Problem connecting to the server. Please check your internet.',
+        );
       }
 
       throw error;
     }
   }
 
-  // ✅ دریافت اطلاعات کاربر جاری
   static async getCurrentUser() {
     const res = await supabase.auth.getUser();
     const {

@@ -1,10 +1,10 @@
-import {Image} from 'react-native-compressor';
+import { Image } from 'react-native-compressor';
 import Config from 'react-native-config';
-import {supabase} from './createClient';
-import {INSERT_DATA} from './getSetData';
-import {table} from './tableName';
+import { supabase } from './createClient';
+import { INSERT_DATA } from './getSetData';
+import { table } from './tableName';
 import * as Sentry from '@sentry/react-native';
-import {txtErrorConnection} from '~/constants';
+import { txtErrorConnection } from '~/constants';
 var RNFS = require('react-native-fs');
 
 const resizer = async (path: string) => {
@@ -21,7 +21,6 @@ export const UPLOAD_PHOTO = async (data: any, to: string, path: string) => {
 
   console.log(path, res);
   if (res.error && res.error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(res.error?.message || 'Unknown error'));
   }
   if (res.error?.message == 'Network request failed') {
@@ -64,7 +63,7 @@ export const SUBMIT_WEEKLY_CHECKIN = async (input: any) => {
     let _bnameResized = await resizer(_bname);
     let _snameResized = await resizer(_sname);
 
-    console.log({_fnameResized, _bnameResized});
+    console.log({ _fnameResized, _bnameResized });
 
     // let frontpic_path = `${_data.userId}_${time}_${_data.front_pic}`;
     // let backpic_path = `${_data.userId}_${time}_${_data.back_pic}`;
@@ -129,11 +128,10 @@ export const SUBMIT_WEEKLY_CHECKIN = async (input: any) => {
 };
 
 export const DOWNLOAD_PHOTO = async (path: string) => {
-  const {data, error} = await supabase.storage
+  const { data, error } = await supabase.storage
     .from('weekly-chekin')
     .createSignedUrl(path, 600);
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   if (error?.message == 'Network request failed') {

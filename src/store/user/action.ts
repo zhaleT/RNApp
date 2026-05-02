@@ -1,4 +1,4 @@
-import {createAsyncThunk} from '@reduxjs/toolkit';
+import { createAsyncThunk } from '@reduxjs/toolkit';
 import {
   SING_IN,
   SET_SESSION,
@@ -17,14 +17,14 @@ import {
   DELETE_DATA,
   GET_USER_ACCESS_ARANTS_BY_GRANTED_TO_ID,
 } from '~/services/supabase/getSetData';
-import {table} from '~/services/supabase/tableName';
+import { table } from '~/services/supabase/tableName';
 
 interface input {
   email: string;
   password: string;
 }
 export const signInAction = createAsyncThunk(
-  'user/signIn',
+  'userSettings/signIn',
   async (input: input) => {
     const data = await SING_IN(input.email, input.password);
     data.data?.session?.refresh_token &&
@@ -36,7 +36,7 @@ export const signInAction = createAsyncThunk(
   },
 );
 export const signUpAction = createAsyncThunk(
-  'user/signUp',
+  'userSettings/signUp',
   async (input: input) => {
     const data = SING_UP(input.email, input.password);
     return data;
@@ -47,7 +47,7 @@ export const signOutAction = createAsyncThunk('user/signOut', async () => {
   return data;
 });
 export const getUserAction = createAsyncThunk(
-  'user/get',
+  'userSettings/get',
   async (userId: string) => {
     const user = GET_DATA_BY_USER_ID(table.userSettings, userId);
 
@@ -55,7 +55,7 @@ export const getUserAction = createAsyncThunk(
   },
 );
 export const setUserDataAction = createAsyncThunk(
-  'user/setData',
+  'userSettings/setData',
   async (input: any) => {
     const user = CREATE_UPDATE_DATA_USER(table.userSettings, input);
     return user;
@@ -63,7 +63,7 @@ export const setUserDataAction = createAsyncThunk(
 );
 
 export const setSessionLoginAction = createAsyncThunk(
-  'user/setSessionLogin',
+  'userSettings/setSessionLogin',
   async (input: any) => {
     const user = SET_SESSION_LOGIN(input.accessToken, input.refreshToken);
     return user;

@@ -3,23 +3,15 @@ import {
   updateUserMesocycleDays,
   userMesocycleDayModel,
 } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {useDispatch, useSelector} from 'react-redux';
-import {useIsFocused} from '@react-navigation/core';
-import {useCallback, useEffect, useMemo, useState} from 'react';
-import {RootState} from '~/store';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { useDispatch, useSelector } from 'react-redux';
+import { useIsFocused } from '@react-navigation/core';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RootState } from '~/store';
+import { getDatadb } from '~/services/sqllite/db';
+import { table } from '~/services/supabase/tableName';
 import {
-  getDatadb,
-  insertDataUserMesocycleDays,
-  insertDataUserMesocycleExercises,
-  insertDataUserSetHistoryLogs,
-  syncAllData,
-  updateDatadb,
-  updateDatasdb,
-} from '~/services/sqllite/db';
-import {table} from '~/services/supabase/tableName';
-import {
-  addAndUpdateUserMesocycle,
+  update as addAndUpdateUserMesocycle,
   userMesocycleModel,
 } from '~/store/userMesocycle/userMesocycleSlice';
 import {
@@ -45,10 +37,10 @@ import {
   userSetHistoryLogsModel,
 } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
 import uuid from 'react-native-uuid';
-import {initializeSets, Sets} from '~/functions';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {navigate} from '~/navigation/Methods';
-import {Exercise, ItemStartWorkout, OptionProps} from '~/types/startWorkout';
+import { initializeSets, Sets } from '~/functions';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { navigate } from '~/navigation/Methods';
+import { Exercise, ItemStartWorkout, OptionProps } from '~/types/startWorkout';
 import {
   groupMasocycle,
   itemJointPain,
@@ -56,26 +48,16 @@ import {
   itemSoreness,
   itemWorkload,
 } from '~/constants';
-import {userCustomExerciseModel} from '~/store/userCustomExercise/userCustomExerciseSlice';
+import { userCustomExerciseModel } from '~/store/userCustomExercise/userCustomExerciseSlice';
 import {
   addSetsCompleteWorkout,
   calculationJsonSets,
   calculationSets,
   completeWorkout,
-  updateJsonSetsCompleteWorkout,
 } from './useCompleteWorkout';
-import {
-  checkShowFeedback,
-  syncAddUserMesocycleExercise,
-  syncAddUserMesocycleExercises,
-  syncAddUserSetHistoryLogs,
-  syncDeletedUserMesocycleExercises,
-  syncDeletedUserSetHistoryLogs,
-  syncUserMesocycle,
-  syncUserMesocycleDay,
-  syncUserMesocycleExercise,
-  syncUserSetHistoryLogs,
-} from '~/functions/saveDataMesocycle';
+import { checkShowFeedback } from '~/functions/saveDataMesocycle';
+import syncDB from '~/middleware/syncDB';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 export const useStartWorkoutData = (item: userMesocycleDayModel) => {
   const isFocused = useIsFocused();
@@ -125,12 +107,12 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
   const userCustomExercises = useSelector(
     (state: RootState) => state.userCustomExercise.value,
   );
-  const {userId, weight} = useSelector((state: RootState) => state.user.value);
+  const { userId, weight } = useSelector(
+    (state: RootState) => state.user.value,
+  );
 
   useEffect(() => {
-    syncAllData();
-  }, []);
-  useEffect(() => {
+    debugger;
     const handelData = async () => {
       if (showModalCalender) {
         return;
@@ -202,7 +184,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
         }, 200);
       }
     };
-    if (isFocused || cancelMove) {
+    if ((isFocused || cancelMove) && move.show === false) {
       handelData();
     }
   }, [
@@ -214,6 +196,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
     userCustomExercises,
     userMesocycle?.id,
     cancelMove,
+    move.show,
   ]);
 
   const rootSetAndRepsScreen = useCallback(
@@ -311,7 +294,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
         exerciseAll,
       );
       if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncAllData();
+        // syncAllData();
       }
       if (res === 'done') {
         setShowMesocycleDone(true);
@@ -353,8 +336,24 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
     },
     [userMesocycleDays],
   );
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const doneMesocycle = useCallback(async () => {
+    if (!checkNetwork()) return;
     dispatch(addAndUpdateUserMesocycle(null));
     dispatch(updateCurrentUserMesocycleDays([]));
     dispatch(updateCurrentUserMesocycleExercises([]));
@@ -366,10 +365,11 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
         screen: 'MesocycleScreen',
       },
     });
-  }, [dispatch]);
+  }, [dispatch, checkNetwork]);
 
   const addEx = useCallback(
     async (itemAdd: Exercise, check: boolean) => {
+      if (!checkNetwork()) return;
       if (
         userMesocycleExercises.find(
           p =>
@@ -429,21 +429,17 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
           bodyWeight: itemAdd.bodyweight || null,
         };
         dispatch(addUserMesocycleExercises([newItemUserMesocycleExercises]));
-        await insertDataUserMesocycleExercises(
-          [newItemUserMesocycleExercises],
-          0,
+        await syncDB.insert(
+          table.userMesocycleExercises,
+          newItemUserMesocycleExercises,
         );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncAddUserMesocycleExercise(newItemUserMesocycleExercises, userId);
-        }
-
         let isPrimary;
         if (
           Array.isArray(userMesocycleActive.groupProgressions) &&
           userMesocycleActive.groupProgressions.length > 0
         ) {
           isPrimary = userMesocycleActive.groupProgressions.find(
-            (p: {group: string}) => p.group === groupName,
+            (p: { group: string }) => p.group === groupName,
           ).primary;
         } else {
           const jsonGroupProgressions = JSON.parse(
@@ -458,7 +454,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
             ).primary;
           } else {
             JSON.parse(jsonGroupProgressions).find(
-              (p: {group: string}) => p.group === groupName,
+              (p: { group: string }) => p.group === groupName,
             ).primary;
           }
         }
@@ -470,10 +466,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
           userId,
         );
         dispatch(addSetHistory(itemsSets));
-        await insertDataUserSetHistoryLogs(itemsSets, 0);
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncAddUserSetHistoryLogs(itemsSets, userId);
-        }
+        addSetsCompleteWorkout(itemsSets);
         const userMesocycleExercisesBefor = userMesocycleExercises
           .filter(
             p =>
@@ -515,16 +508,10 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
             return itemSet.id;
           });
           dispatch(deleteSetHistoryMesocycle(setIds));
-          if (setIds.length > 0) {
-            await updateDatasdb(
-              table.userSetHistoryLogs,
-              'isDelete = ?, isSaveDB = ? WHERE id = ?',
-              setIds.map(item => [1, 0, item]),
-            );
-            if (netInfo.isConnected && netInfo.isInternetReachable) {
-              syncDeletedUserSetHistoryLogs(sets);
-            }
-          }
+          syncDB
+            .batchDelete(table.userSetHistoryLogs, setIds)
+            .then(() => console.log('✅ Deleted in background'))
+            .catch(err => console.error('❌ Delete failed:', err));
         }
         if (check) {
           const userMesocycleDaysAfter = userMesocycleDays.filter(
@@ -576,24 +563,16 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
             dispatch(
               addUserMesocycleExercises([newItemUserMesocycleExercisesMD]),
             );
-            await insertDataUserMesocycleExercises(
-              [newItemUserMesocycleExercisesMD],
-              0,
+            await syncDB.insert(
+              table.userMesocycleExercises,
+              newItemUserMesocycleExercisesMD,
             );
-            if (netInfo.isConnected && netInfo.isInternetReachable) {
-              syncAddUserMesocycleExercise(
-                newItemUserMesocycleExercisesMD,
-                userId,
-              );
-            }
           });
         }
       }
     },
     [
       dispatch,
-      netInfo.isConnected,
-      netInfo.isInternetReachable,
       userId,
       userMesocycle,
       userMesocycleDayCurrent.id,
@@ -603,6 +582,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       userMesocycleDays,
       userMesocycleExercises,
       userSetHistoryLogs,
+      checkNetwork,
     ],
   );
   const actionRemoveAndReplace = useCallback(
@@ -611,6 +591,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       repeatAll: boolean,
       itemStartWorkout: ItemStartWorkout,
     ) => {
+      if (!checkNetwork()) return;
       let sets: userSetHistoryLogsModel[] = [];
       const activeUserMesocycle = userMesocycle;
       const userMesocycleExercisesActive = userMesocycleExercises.filter(
@@ -664,10 +645,10 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
 
         const isPrimary = Array.isArray(userMesocycle.groupProgressions)
           ? userMesocycle.groupProgressions.find(
-              (p: {group: string}) => p.group === elementUMX.group,
+              (p: { group: string }) => p.group === elementUMX.group,
             ).primary
           : JSON.parse(userMesocycle.groupProgressions).find(
-              (p: {group: string}) => p.group === elementUMX.group,
+              (p: { group: string }) => p.group === elementUMX.group,
             ).primary;
 
         const countSet = isPrimary
@@ -707,7 +688,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
               Number(b.weight) - Number(a.weight) ||
               Number(b.reps) - Number(a.reps),
           )
-          .map((obj, index) => ({...obj, index: index}));
+          .map((obj, index) => ({ ...obj, index: index }));
         sets.push(...orderItems);
       }
 
@@ -777,7 +758,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       }
       if (sets.length > 0) {
         dispatch(addSetHistory(sets));
-        addSetsCompleteWorkout(sets, userId);
+        addSetsCompleteWorkout(sets);
         const resJsonSets = calculationJsonSets(
           null,
           sets,
@@ -788,7 +769,10 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
 
         if (Array.isArray(resJsonSets)) {
           dispatch(updateUserMesocycleDays(resJsonSets));
-          updateJsonSetsCompleteWorkout(resJsonSets);
+          syncDB
+            .batchUpsert(table.userMesocycleDays, resJsonSets)
+            .then(() => console.log('✅ Deleted in background'))
+            .catch(err => console.error('❌ Delete failed:', err));
         }
       }
     },
@@ -800,10 +784,12 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       userMesocycleDays,
       userMesocycleExercises,
       userSetHistoryLogs,
+      checkNetwork,
     ],
   );
   const updateSet = useCallback(
     async (id: string) => {
+      if (!checkNetwork()) return;
       const userSetHistoryLogsEx = userSetHistoryLogs.filter(
         p => p.userMesocycleExercisesId == id,
       );
@@ -834,41 +820,9 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
         });
       });
       dispatch(updateSetsHistory(newItemsSet));
-      await updateDatasdb(
-        table.userSetHistoryLogs,
-        'endTime = ?, startTime = ?, weight = ?, reps = ?, notes = ?, injuries = ?, weightOffer = ?, repsOffer = ?, isSaveDB = ?, isDelete = ?, "index" = ?, setType = ?, skip = ?, userMesocycleExercisesId = ?, baseWeight = ?, baseReps = ? WHERE id = ?',
-        newItemsSet.map(item => [
-          null,
-          null,
-          weight,
-          null,
-          null,
-          null,
-          null,
-          null,
-          0,
-          0,
-          item.index,
-          0,
-          0,
-          item.userMesocycleExercisesId,
-          item.id,
-          null,
-          null,
-        ]),
-      );
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncAddUserSetHistoryLogs(newItemsSet, userId);
-      }
+      await syncDB.batchUpsert(table.userSetHistoryLogs, newItemsSet);
     },
-    [
-      dispatch,
-      netInfo.isConnected,
-      netInfo.isInternetReachable,
-      userId,
-      userSetHistoryLogs,
-      weight,
-    ],
+    [dispatch, userId, userSetHistoryLogs, checkNetwork],
   );
   const replaceClick = useCallback(
     async ({
@@ -880,6 +834,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       itemReplace: ItemStartWorkout | null;
       repeatAll: boolean;
     }) => {
+      if (!checkNetwork()) return;
       if (
         userMesocycleExercises.find(
           p =>
@@ -912,34 +867,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
           bodyWeight: exercise.bodyweight || null,
         };
         dispatch(updateUserMesocycleExercises(newItemEx));
-        await updateDatadb(
-          table.userMesocycleExercises,
-          'exerciseId = ?, exerciseName = ?, isSaveDB = ?, endTime = ?, startTime = ?, "group" = ? WHERE id = ?',
-          [
-            exerciseId,
-            exerciseName,
-            0,
-            endTime,
-            startTime,
-            group,
-            newItemEx.id,
-          ],
-        );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncUserMesocycleExercise(
-            {
-              exerciseId: exerciseId,
-              exerciseName: exerciseName,
-              endTime: endTime,
-              startTime: startTime,
-              group: group,
-              bodyWeight: exercise.bodyweight || null,
-            },
-            newItemEx.id,
-            newItemEx,
-            userId,
-          );
-        }
+        await syncDB.update(table.userMesocycleExercises, newItemEx);
         if (newItemEx && newItemEx.id) {
           updateSet(newItemEx.id);
         }
@@ -974,34 +902,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
                 bodyWeight: exercise.bodyweight || null,
               };
               dispatch(updateUserMesocycleExercises(newItemExAll));
-              await updateDatadb(
-                table.userMesocycleExercises,
-                'exerciseId = ?, exerciseName = ?, isSaveDB = ?, endTime = ?, startTime = ?, "group" = ? WHERE id = ?',
-                [
-                  exerciseId,
-                  exerciseName,
-                  0,
-                  endTime,
-                  startTime,
-                  group,
-                  newItemExAll.id,
-                ],
-              );
-              if (netInfo.isConnected && netInfo.isInternetReachable) {
-                syncUserMesocycleExercise(
-                  {
-                    exerciseId: exerciseId,
-                    exerciseName: exerciseName,
-                    endTime: endTime,
-                    startTime: startTime,
-                    group: group,
-                    bodyWeight: exercise.bodyweight || null,
-                  },
-                  newItemExAll.id,
-                  newItemExAll,
-                  userId,
-                );
-              }
+              await syncDB.update(table.userMesocycleExercises, newItemExAll);
             }
           });
         }
@@ -1051,16 +952,10 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
             return itemSet.id;
           });
           dispatch(deleteSetHistoryMesocycle(setIds));
-          if (setIds.length > 0) {
-            await updateDatasdb(
-              table.userSetHistoryLogs,
-              'isDelete = ?, isSaveDB = ? WHERE id = ?',
-              setIds.map(item => [1, 0, item]),
-            );
-            if (netInfo.isConnected && netInfo.isInternetReachable) {
-              syncDeletedUserSetHistoryLogs(sets);
-            }
-          }
+          syncDB
+            .batchDelete(table.userSetHistoryLogs, setIds)
+            .then(() => console.log('✅ Deleted in background'))
+            .catch(err => console.error('❌ Delete failed:', err));
         }
       }
     },
@@ -1078,6 +973,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       userMesocycleDays,
       userMesocycleExercises,
       userSetHistoryLogs,
+      checkNetwork,
     ],
   );
   const clicExercise = useCallback(
@@ -1134,6 +1030,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
     [addEx, replaceClick],
   );
   const plusWeek = useCallback(async () => {
+    if (!checkNetwork()) return;
     const newItemMesocycle = {
       ...userMesocycle,
       weekReload: userMesocycle.weekReload + 1,
@@ -1147,7 +1044,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
         const idUserMesocycleDay = uuid.v4();
         dataMesocycle.userMesocycleExercises
           .filter(
-            (p: {userMesocycleDayId: string}) =>
+            (p: { userMesocycleDayId: string }) =>
               p.userMesocycleDayId === element.id,
           )
           .forEach(
@@ -1219,63 +1116,31 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       },
     );
     dispatch(addAndUpdateUserMesocycle(newItemMesocycle));
-    await updateDatadb(
-      table.userMesocycle,
-      'weekReload = ?, isSaveDB = ? WHERE id = ?',
-      [newItemMesocycle.weekReload, 0, userMesocycle.id],
-    );
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncUserMesocycle(
-        {
-          weekReload: newItemMesocycle.weekReload,
-        },
-        userMesocycle.id,
-      );
-    }
+    await syncDB.update(table.userMesocycle, newItemMesocycle);
     if (userMesocycleDayData.length > 0) {
       dispatch(addUserMesocycleDays(userMesocycleDayData));
-      await insertDataUserMesocycleDays(userMesocycleDayData, 0);
+      await syncDB.batchUpsert(table.userMesocycleDays, userMesocycleDayData);
     }
     if (userMesocycleExerciseData.length > 0) {
       dispatch(addUserMesocycleExercises(userMesocycleExerciseData));
-      await insertDataUserMesocycleExercises(userMesocycleExerciseData, 0);
+      await syncDB.batchUpdate(
+        table.userMesocycleExercises,
+        userMesocycleExerciseData,
+      );
     }
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncAllData();
-    }
-  }, [
-    dispatch,
-    netInfo.isConnected,
-    netInfo.isInternetReachable,
-    userId,
-    userMesocycle,
-    userMesocycleDays.length,
-  ]);
+  }, [dispatch, userId, userMesocycle, userMesocycleDays.length, checkNetwork]);
   const minusWeek = useCallback(async () => {
     const newItemMesocycle = {
       ...userMesocycle,
       weekReload: userMesocycle.weekReload - 1,
     };
+    if (!checkNetwork()) return;
     dispatch(addAndUpdateUserMesocycle(newItemMesocycle));
-    await updateDatadb(
-      table.userMesocycle,
-      'weekReload = ?, isSaveDB = ? WHERE id = ?',
-      [newItemMesocycle.weekReload, 0, userMesocycle.id],
-    );
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncUserMesocycle(
-        {
-          weekReload: newItemMesocycle.weekReload,
-        },
-        userMesocycle.id,
-      );
-    }
+    await syncDB.update(table.userMesocycle, newItemMesocycle);
 
-    const idsUserMesocycleDays = userMesocycleDays
-      .filter(p => p.week === userMesocycle.weekReload)
-      .map(p => {
-        return p.id;
-      });
+    const idsUserMesocycleDays = userMesocycleDays.filter(
+      p => p.week === userMesocycle.weekReload,
+    );
     const idsUserMesocycleExercises = userMesocycleExercises
       .filter(p => p.week === userMesocycle.weekReload)
       .map(p => {
@@ -1283,11 +1148,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
       });
     if (idsUserMesocycleDays.length > 0) {
       dispatch(deleteUserMesocycleDays(idsUserMesocycleDays));
-      await updateDatasdb(
-        table.userMesocycleDays,
-        'isDelete = ?, isSaveDB = ? WHERE id = ?',
-        idsUserMesocycleDays.map(item => [1, 0, item]),
-      );
+      await syncDB.batchDelete(table.userMesocycleDays, idsUserMesocycleDays);
     }
     if (idsUserMesocycleExercises.length > 0) {
       dispatch(
@@ -1297,22 +1158,17 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
           ),
         ),
       );
-      await updateDatasdb(
+      await syncDB.batchDelete(
         table.userMesocycleExercises,
-        'isDelete = ?, isSaveDB = ? WHERE id = ?',
-        idsUserMesocycleExercises.map(item => [1, 0, item]),
+        idsUserMesocycleExercises,
       );
-    }
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncAllData();
     }
   }, [
     dispatch,
-    netInfo.isConnected,
-    netInfo.isInternetReachable,
     userMesocycle,
     userMesocycleDays,
     userMesocycleExercises,
+    checkNetwork,
   ]);
   const getHeaderTitle = useCallback(() => {
     return userMesocycleDayCurrent?.day === 'Not Lable' ||
@@ -1370,156 +1226,169 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
   ]);
   const updateExerciseIndexes = useCallback(
     async (repeatAll: boolean) => {
-      const newExercises = [...data];
-      if (
-        move.dragIndex !== null &&
-        move.dropIndex !== null &&
-        move.dragIndex !== undefined &&
-        move.dropIndex !== undefined
-      ) {
-        const draggedItem = newExercises[move.dragIndex];
-        newExercises.splice(move.dragIndex, 1);
-        newExercises.splice(move.dropIndex, 0, draggedItem);
+      if (!checkNetwork()) return;
+      if (isUpdatingIndexes.current) {
+        console.log('⚠️ Already updating, IGNORING');
+        return;
       }
-      setData(newExercises);
 
-      const updatedExercises = newExercises.map((item, index) => ({
-        ...item,
-        index: index,
-        isSaveDB: false,
-      }));
+      console.log('📝 Starting update');
+      isUpdatingIndexes.current = true;
 
-      await updateDatasdb(
-        table.userMesocycleExercises,
-        '"index" = ?, isSaveDB = ? WHERE id = ?',
-        updatedExercises.map(async exercise => [
-          exercise.index,
-          0,
-          exercise.id,
-        ]),
-      );
+      try {
+        const newExercises = [...data];
+        if (
+          move.dragIndex !== null &&
+          move.dropIndex !== null &&
+          move.dragIndex !== undefined &&
+          move.dropIndex !== undefined
+        ) {
+          const draggedItem = newExercises[move.dragIndex];
+          newExercises.splice(move.dragIndex, 1);
+          newExercises.splice(move.dropIndex, 0, draggedItem);
+        }
+        setData(newExercises);
 
-      dispatch(updateUserMesocycleExercisesItems(updatedExercises));
+        const updatedExercises = newExercises.map((item, index) => ({
+          ...item,
+          index: index,
+          isSaveDB: false,
+        }));
 
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        updatedExercises.forEach(item => {
-          const itemEx = {
-            id: item.id,
-            exerciseId: item.exerciseId,
-            userMesocycleDayId: item.userMesocycleDayId,
-            isSaveDB: item.isSaveDB,
-            isDelete: false,
-            group: item.group,
-            date: item.date,
-            startTime: item.startTime,
-            endTime: item.endTime,
-            jointPain: item.jointPain,
-            pumpRating: item.pumpRating,
-            workload: item.workload,
-            soreness: item.soreness,
-            week: item.week,
-            userMesocycleId: item.userMesocycleId,
-            index: item.index,
-            exerciseName: item.name,
-            indexGroup: item.indexGroup,
-            idSoreness: item.idSoreness,
-            userId: userId,
-            isGenerateSets: item.isGenerateSets,
-            comment: item.comment || '',
-          };
-          syncUserMesocycleExercise(
-            {index: item.index},
-            item.id,
-            itemEx,
-            // {...item, isDelete: false, exerciseName: item.name},
-            userId,
+        dispatch(updateUserMesocycleExercisesItems(updatedExercises));
+        await syncDB.batchUpsert(
+          table.userMesocycleExercises,
+          updatedExercises,
+        );
+
+        if (repeatAll) {
+          const currentUserMesocycleDay = userMesocycleDays.find(
+            p => p.id === move.item.userMesocycleDayId,
           );
-        });
-      }
-      if (repeatAll) {
-        const currentUserMesocycleDay = userMesocycleDays.find(
-          p => p.id === move.item.userMesocycleDayId,
-        );
-        const afterUserMesocycleDay = userMesocycleDays.filter(
-          p =>
-            currentUserMesocycleDay &&
-            p.week > currentUserMesocycleDay.week &&
-            p.indexInWeek === currentUserMesocycleDay.indexInWeek &&
-            p.userMesocycleId === currentUserMesocycleDay.userMesocycleId &&
-            !p.isDelete,
-        );
-        const newUserMesocycleExercises: userMesocycleExercisesModel[] = [];
-        afterUserMesocycleDay?.forEach(async element => {
-          const exercises = userMesocycleExercises.filter(
+          const afterUserMesocycleDay = userMesocycleDays.filter(
             p =>
-              p.userMesocycleDayId === element.id &&
-              p.userMesocycleId === element.userMesocycleId,
+              currentUserMesocycleDay &&
+              p.week > currentUserMesocycleDay.week &&
+              p.indexInWeek === currentUserMesocycleDay.indexInWeek &&
+              p.userMesocycleId === currentUserMesocycleDay.userMesocycleId &&
+              !p.isDelete,
           );
-          exercises.forEach(async exercise => {
-            const itemEx = updatedExercises.find(
+          const newUserMesocycleExercises: userMesocycleExercisesModel[] = [];
+          afterUserMesocycleDay?.forEach(async element => {
+            const exercises = userMesocycleExercises.filter(
               p =>
-                p.group === exercise.group &&
-                p.exerciseId === exercise.exerciseId,
+                p.userMesocycleDayId === element.id &&
+                p.userMesocycleId === element.userMesocycleId,
             );
-            newUserMesocycleExercises.push({
-              ...exercise,
-              index: itemEx?.index ?? exercise.index,
-              isSaveDB: false,
+            exercises.forEach(async exercise => {
+              const itemEx = updatedExercises.find(
+                p =>
+                  p.group === exercise.group &&
+                  p.exerciseId === exercise.exerciseId,
+              );
+              newUserMesocycleExercises.push({
+                ...exercise,
+                index: itemEx?.index ?? exercise.index,
+                isSaveDB: false,
+              });
             });
           });
-        });
-        dispatch(updateUserMesocycleExercisesItems(newUserMesocycleExercises));
-        if (newUserMesocycleExercises.length > 0) {
-          if (netInfo.isConnected && netInfo.isInternetReachable) {
-            syncAddUserMesocycleExercises(newUserMesocycleExercises, userId);
-          }
+          dispatch(
+            updateUserMesocycleExercisesItems(newUserMesocycleExercises),
+          );
+          await syncDB.batchUpsert(
+            table.userMesocycleExercises,
+            newUserMesocycleExercises,
+          );
         }
+
+        console.log('✅ Update completed');
+      } catch (error) {
+        console.error('❌ Update failed:', error);
+      } finally {
+        isUpdatingIndexes.current = false;
+
+        // ✅ reset ref
+        isModalOpeningRef.current = false;
+
+        setModalId(null);
+
+        setMove({
+          show: false,
+          item: null,
+          type: '',
+          dropIndex: null,
+          dragIndex: null,
+        });
+        setDraggingIndex(null);
+        setExerciseIdMove(null);
+        setDropZoneIndex(null);
       }
-      setMove({
-        show: false,
-        item: null,
-        type: '',
-        dropIndex: null,
-        dragIndex: null,
-      });
-      setDraggingIndex(null);
-      setExerciseIdMove(null);
-      setDropZoneIndex(null);
     },
     [
       data,
       dispatch,
       move.dragIndex,
       move.dropIndex,
-      move.item?.userMesocycleDayId,
-      netInfo.isConnected,
-      netInfo.isInternetReachable,
-      userId,
+      move.item,
       userMesocycleDays,
       userMesocycleExercises,
+      checkNetwork,
     ],
   );
-  const moveClick = useCallback(
-    (repeat: boolean) => {
-      updateExerciseIndexes(repeat);
-    },
-    [updateExerciseIndexes],
-  );
+
+  const moveClick = useCallback((repeat: boolean) => {
+    debugger;
+    console.log('🎯 moveClick called');
+
+    if (isUpdatingIndexes.current) {
+      console.log('⚠️ Already processing, IGNORING');
+      return;
+    }
+
+    updateExerciseIndexes(repeat);
+  }, []);
 
   const handleDragStart = useCallback((index: number) => {
     setDraggingIndex(index);
   }, []);
+  const isUpdatingIndexes = useRef(false);
+  const [modalId, setModalId] = useState<string | null>(null);
+  const isModalOpeningRef = useRef(false);
 
   const handleDragDrop = useCallback(
     (dragIndex: number, dropIndex: number) => {
+      debugger;
+      console.log(
+        '🔥 handleDragDrop called, isModalOpening:',
+        isModalOpeningRef.current,
+      );
+
+      // ✅ استفاده از ref که synchronous است
+      if (isModalOpeningRef.current) {
+        console.log('⚠️ Modal is opening/open, IGNORING');
+        return;
+      }
+
       if (dragIndex === dropIndex) {
+        console.log('⚠️ Same index, IGNORING');
         return;
       }
 
       const userMesocycleExercise = userMesocycleExercises.find(
         p => p.id === exerciseIdMove,
       );
+
       if (userMesocycleExercise) {
+        console.log('✅ Opening modal');
+
+        // ✅ تنظیم ref قبل از هر چیز
+        isModalOpeningRef.current = true;
+
+        // ایجاد ID
+        const newModalId = `modal-${Date.now()}-${Math.random()}`;
+
+        setModalId(newModalId);
         setMove({
           show: true,
           item: userMesocycleExercise,
@@ -1529,9 +1398,19 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
         });
       }
     },
-    [exerciseIdMove, userMesocycleExercises],
+    [exerciseIdMove, userMesocycleExercises], // ✅ حذف modalId از deps
   );
+
   const cancelMoveExe = useCallback(() => {
+    console.log('❌ Cancel');
+
+    isUpdatingIndexes.current = false;
+
+    // ✅ reset ref
+    isModalOpeningRef.current = false;
+
+    setModalId(null);
+
     setMove({
       show: false,
       item: null,
@@ -1542,9 +1421,9 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
     setDraggingIndex(null);
     setExerciseIdMove(null);
     setDropZoneIndex(null);
-    setExerciseIdMove(null);
     setCancelMove(true);
   }, []);
+
   return {
     userMesocycleDayCurrent,
     setShowModalCalender,
@@ -1583,6 +1462,7 @@ export const useStartWorkoutData = (item: userMesocycleDayModel) => {
     dropZoneIndex,
     cancelMoveExe,
     setDraggingIndex,
+    modalId,
   };
 };
 export const useDismissWorkout = (itemId: string, close: () => void) => {
@@ -1604,33 +1484,42 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
   const userCustomExercises = useSelector(
     (state: RootState) => state.userCustomExercise.value,
   );
-  const {userId} = useSelector((state: RootState) => state.user.value);
+  const { userId } = useSelector((state: RootState) => state.user.value);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const dismissEx = useCallback(async () => {
+    if (!checkNetwork()) return;
     const activeUserMesocycleDay = userMesocycleDays.find(p => p.id === itemId);
     const exercisesActiveDay = userMesocycleExercises.filter(
       p => p.userMesocycleDayId === activeUserMesocycleDay?.id && !p.isDelete,
     );
     const startTime = null;
-    const isSaveDB = false;
     const start = false;
 
     const newItem = {
       ...activeUserMesocycleDay,
       startTime,
-      isSaveDB,
       start,
     };
     dispatch(updateUserMesocycleDay(newItem));
-
-    await updateDatadb(
-      table.userMesocycleDays,
-      'startTime = ? , isSaveDB = ? , start = ? WHERE id = ?',
-      [startTime, 0, start, newItem.id],
-    );
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncUserMesocycleDay({startTime: startTime, start: start}, newItem.id);
-    }
+    syncDB
+      .update(table.userMesocycleDays, newItem)
+      .then(() => console.log('✅ Updated in background'))
+      .catch(err => console.error('❌ Update failed:', err));
     const userMesocycleDaysAfter = userMesocycleDays.filter(
       o =>
         o.userMesocycleId === activeUserMesocycleDay?.userMesocycleId &&
@@ -1659,7 +1548,6 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
       prevItemsSet.push(...sets);
       prevItemsExercise.push(...exercises);
 
-      const isDelete = 0;
       const isGenerateSets = true;
       const newItemsSetJson: userSetHistoryLogsModel[] = [];
       const newItemsExerciseJosn: userMesocycleExercisesModel[] = [];
@@ -1672,8 +1560,6 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
           id,
           userMesocycleId,
           userMesocycleDayId,
-          isDelete,
-          isSaveDB,
           userId,
           isGenerateSets,
         });
@@ -1682,8 +1568,6 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
           id,
           userMesocycleId,
           userMesocycleDayId,
-          isDelete,
-          isSaveDB,
           userId,
           isGenerateSets,
         });
@@ -1691,7 +1575,7 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
         if (element.id === itemId) {
           setsItems
             .filter(
-              (p: {userMesocycleExercisesId: any; isDelete: any}) =>
+              (p: { userMesocycleExercisesId: any; isDelete: any }) =>
                 p.userMesocycleExercisesId === elementExercise.id &&
                 !p.isDelete,
             )
@@ -1703,8 +1587,6 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
                 id,
                 userMesocycleId,
                 userMesocycleExercisesId,
-                isDelete,
-                isSaveDB,
               });
               newItemsSetJson.push({
                 ...elementSet,
@@ -1712,8 +1594,6 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
                 id,
                 userMesocycleId,
                 userMesocycleExercisesId,
-                isDelete,
-                isSaveDB,
               });
             });
         }
@@ -1743,37 +1623,32 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
       return item.id;
     });
     if (exerciseIds.length > 0) {
-      await updateDatasdb(
-        table.userMesocycleExercises,
-        'isDelete = ?, isSaveDB = ? WHERE id = ?',
-        exerciseIds.map(item => [1, 0, item]),
-      );
-      syncDeletedUserMesocycleExercises(prevItemsExercise);
+      syncDB
+        .batchDelete(table.userMesocycleExercises, exerciseIds)
+        .then(() => console.log('✅ Deleted in background'))
+        .catch(err => console.error('❌ Delete failed:', err));
     }
     if (setsIds.length > 0) {
-      await updateDatasdb(
-        table.userSetHistoryLogs,
-        'isDelete = ?, isSaveDB = ? WHERE id = ?',
-        setsIds.map(item => [1, 0, item]),
-      );
-      syncDeletedUserSetHistoryLogs(prevItemsSet);
+      syncDB
+        .batchDelete(table.userSetHistoryLogs, setsIds)
+        .then(() => console.log('✅ Deleted in background'))
+        .catch(err => console.error('❌ Delete failed:', err));
     }
     if (newItemsExercise.length > 0) {
       dispatch(addUserMesocycleExercises(newItemsExercise));
-      await insertDataUserMesocycleExercises(newItemsExercise, 0);
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncAddUserMesocycleExercises(newItemsExercise, userId);
-      }
+      syncDB
+        .batchUpsert(table.userMesocycleExercises, newItemsExercise)
+        .then(() => console.log('✅ Updated in background'))
+        .catch(err => console.error('❌ Update failed:', err));
     }
     if (newItemsSet.length > 0) {
       dispatch(addSetHistory(newItemsSet));
-      await insertDataUserSetHistoryLogs(newItemsSet, 0);
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncAddUserSetHistoryLogs(newItemsSet, userId);
-      }
+      addSetsCompleteWorkout(newItemsSet);
     }
     dispatch(updateUserMesocycleDays(ItemMDArray));
-    updateJsonSetsCompleteWorkout(ItemMDArray);
+    syncDB
+      .batchUpsert(table.userMesocycleDays, ItemMDArray)
+      .then(() => console.log('✅ Updated in background'));
 
     const dataJsonActiveDay =
       activeUserMesocycleDay && JSON.parse(activeUserMesocycleDay.jsonSets);
@@ -1837,16 +1712,10 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
           });
           const setIds = setItems.map(p => p.id);
           dispatch(deleteUserSetHistory(setItems));
-          if (setIds.length > 0) {
-            await updateDatasdb(
-              table.userSetHistoryLogs,
-              'isDelete = ?, isSaveDB = ? WHERE id = ?',
-              setIds.map(item => [1, 0, item]),
-            );
-            if (netInfo.isConnected && netInfo.isInternetReachable) {
-              syncDeletedUserSetHistoryLogs(setItems);
-            }
-          }
+          syncDB
+            .batchDelete(table.userSetHistoryLogs, setIds)
+            .then(() => console.log('✅ Deleted in background'))
+            .catch(err => console.error('❌ Delete failed:', err));
         }
       }
     });
@@ -1927,13 +1796,14 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
             true,
             userId,
             exerciseAll as any,
+            dispatch,
           );
 
           if (res && res.length > 0) {
             // dispatch(addSetHistory(res));
             // await insertDataUserSetHistoryLogs(res, 0);
             dispatch(addSetHistory(res));
-            addSetsCompleteWorkout(res, userId);
+            addSetsCompleteWorkout(res);
             const resJsonSets = calculationJsonSets(
               null,
               res,
@@ -1944,16 +1814,16 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
 
             if (Array.isArray(resJsonSets)) {
               dispatch(updateUserMesocycleDays(resJsonSets));
-              updateJsonSetsCompleteWorkout(resJsonSets);
+              syncDB
+                .batchUpsert(table.userMesocycleDays, resJsonSets)
+                .then(() => console.log('✅ Updated in background'))
+                .catch(err => console.error('❌ Update failed:', err));
             }
           }
         }
       }
     });
 
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncAllData();
-    }
     setTimeout(() => {
       navigate('HomeStack', {
         screen: 'HomeRoot',
@@ -1968,16 +1838,15 @@ export const useDismissWorkout = (itemId: string, close: () => void) => {
     close,
     dispatch,
     itemId,
-    netInfo.isConnected,
-    netInfo.isInternetReachable,
     userCustomExercises,
     userId,
     userMesocycle,
     userMesocycleDays,
     userMesocycleExercises,
     userSetHistoryLogs,
+    checkNetwork,
   ]);
-  return {dismissEx};
+  return { dismissEx };
 };
 export const useMesocycleStatus = (userMesocycleId: string) => {
   const [showMuscleGroup, setShowMuscleGroup] = useState(false);
@@ -2035,9 +1904,10 @@ export const useMesocycleStatus = (userMesocycleId: string) => {
     userMesocycleId,
   ]);
   useEffect(() => {
+    debugger;
     setLoading(true);
     handleData();
-  }, [handleData]);
+  }, []);
   return {
     showMuscleGroup,
     setShowMuscleGroup,
@@ -2053,8 +1923,25 @@ export const useMesocycleCalender = (userMesocycle: userMesocycleModel) => {
   const userMesocycleDays = useSelector(
     (state: RootState) => state.userMesocycleDays.value,
   );
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const handlePlusWeek = useCallback(
     (plusWeekFn?: () => void) => {
+      if (!checkNetwork()) return;
       const userMesocycleDayCurrent = userMesocycleDays.find(
         p =>
           p.userMesocycleId === userMesocycle.id &&
@@ -2082,10 +1969,12 @@ export const useMesocycleCalender = (userMesocycle: userMesocycleModel) => {
       userMesocycle?.startWeek,
       userMesocycle?.weekReload,
       userMesocycleDays,
+      checkNetwork,
     ],
   );
 
   const handleMinusWeek = useCallback(() => {
+    if (!checkNetwork()) return;
     const userMesocycleDayCurrent = userMesocycleDays.find(
       p =>
         p.userMesocycleId === userMesocycle.id &&
@@ -2112,6 +2001,7 @@ export const useMesocycleCalender = (userMesocycle: userMesocycleModel) => {
     userMesocycle?.startWeek,
     userMesocycle?.id,
     dispatch,
+    checkNetwork,
   ]);
 
   return {
@@ -2123,7 +2013,7 @@ export const useMesocycleCalender = (userMesocycle: userMesocycleModel) => {
 };
 export const useOptionsExercise = (item, type, data, close) => {
   const netInfo = useNetInfo();
-  const {userId, weight} = useSelector((state: any) => state.user.value);
+  const { userId, weight } = useSelector((state: any) => state.user.value);
   const dispatch = useDispatch();
 
   const userMesocycleExercises = useSelector(
@@ -2141,6 +2031,21 @@ export const useOptionsExercise = (item, type, data, close) => {
   const userCustomExercises = useSelector(
     (state: RootState) => state.userCustomExercise.value,
   );
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const actionRemoveAndReplace = useCallback(
     async (
@@ -2148,6 +2053,7 @@ export const useOptionsExercise = (item, type, data, close) => {
       repeatAll: boolean,
       itemStartWorkout: ItemStartWorkout,
     ) => {
+      if (!checkNetwork()) return;
       let sets: userSetHistoryLogsModel[] = [];
       const userMesocycleExercisesActive = userMesocycleExercises.filter(
         p => p.userMesocycleId == item.userMesocycleId,
@@ -2201,7 +2107,7 @@ export const useOptionsExercise = (item, type, data, close) => {
             ).primary
           : userMesocycle?.groupProgressions &&
             JSON.parse(userMesocycle?.groupProgressions).find(
-              (p: {group: string}) => p.group === elementUMX.group,
+              (p: { group: string }) => p.group === elementUMX.group,
             ).primary;
 
         const countSet = isPrimary
@@ -2240,7 +2146,7 @@ export const useOptionsExercise = (item, type, data, close) => {
               Number(b.weight) - Number(a.weight) ||
               Number(b.reps) - Number(a.reps),
           )
-          .map((obj, index) => ({...obj, index: index}));
+          .map((obj, index) => ({ ...obj, index: index }));
         sets.push(...orderItems);
       }
 
@@ -2309,7 +2215,7 @@ export const useOptionsExercise = (item, type, data, close) => {
       }
       if (sets.length > 0) {
         dispatch(addSetHistory(sets));
-        addSetsCompleteWorkout(sets, userId);
+        addSetsCompleteWorkout(sets);
         const resJsonSets = calculationJsonSets(
           null,
           sets,
@@ -2320,7 +2226,7 @@ export const useOptionsExercise = (item, type, data, close) => {
 
         if (Array.isArray(resJsonSets)) {
           dispatch(updateUserMesocycleDays(resJsonSets));
-          updateJsonSetsCompleteWorkout(resJsonSets);
+          await syncDB.batchUpsert(table.userMesocycleDays, resJsonSets);
         }
       }
     },
@@ -2333,10 +2239,12 @@ export const useOptionsExercise = (item, type, data, close) => {
       userMesocycleDays,
       userMesocycleExercises,
       userSetHistoryLogs,
+      checkNetwork,
     ],
   );
   const updateSet = useCallback(
     async (id: string) => {
+      if (!checkNetwork()) return;
       const userSetHistoryLogsEx = userSetHistoryLogs.filter(
         p => p.userMesocycleExercisesId === id,
       );
@@ -2364,64 +2272,14 @@ export const useOptionsExercise = (item, type, data, close) => {
           baseReps: null,
         };
         dispatch(updateSetHistory(ـsetHistory));
-        await updateDatadb(
-          table.userSetHistoryLogs,
-          'endTime = ?, startTime = ?, weight = ?, reps = ?, notes = ?, injuries = ?, weightOffer = ?, repsOffer = ?, isSaveDB = ?, isDelete = ?, "index" = ?, setType = ?, skip = ?, userMesocycleExercisesId = ?, baseWeight = ?, baseReps = ? WHERE id = ?',
-          [
-            null,
-            null,
-            weight,
-            null,
-            null,
-            null,
-            null,
-            null,
-            0,
-            0,
-            i,
-            0,
-            0,
-            element.userMesocycleExercisesId,
-            element.id,
-            null,
-            null,
-          ],
-        );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncUserSetHistoryLogs(
-            {
-              endTime: null,
-              startTime: null,
-              weight: null,
-              reps: null,
-              notes: null,
-              injuries: null,
-              weightOffer: null,
-              repsOffer: null,
-              index: i,
-              setType: 0,
-              skip: false,
-              baseWeight: null,
-              baseReps: null,
-            },
-            element.id,
-            element,
-            userId,
-          );
-        }
+        await syncDB.update(table.userSetHistoryLogs, ـsetHistory);
       });
     },
-    [
-      dispatch,
-      netInfo.isConnected,
-      netInfo.isInternetReachable,
-      userId,
-      userSetHistoryLogs,
-      weight,
-    ],
+    [dispatch, userId, userSetHistoryLogs, checkNetwork],
   );
   const replaceClick = useCallback(
     async (exercise, groupId, repeatAll) => {
+      if (!checkNetwork()) return;
       if (item) {
         if (data.find(p => p.exerciseId == exercise.id)) {
           dispatch(
@@ -2453,33 +2311,7 @@ export const useOptionsExercise = (item, type, data, close) => {
             group,
           };
           dispatch(updateUserMesocycleExercises(newItemEx));
-          await updateDatadb(
-            table.userMesocycleExercises,
-            'exerciseId = ?, exerciseName = ?, isSaveDB = ?, endTime = ?, startTime = ?, "group" = ? WHERE id = ?',
-            [
-              exerciseId,
-              exerciseName,
-              0,
-              endTime,
-              startTime,
-              group,
-              newItemEx.id,
-            ],
-          );
-          if (netInfo.isConnected && netInfo.isInternetReachable) {
-            syncUserMesocycleExercise(
-              {
-                exerciseId: exerciseId,
-                exerciseName: exerciseName,
-                endTime: endTime,
-                startTime: startTime,
-                group: group,
-              },
-              newItemEx.id,
-              newItemEx,
-              userId,
-            );
-          }
+          await syncDB.update(table.userMesocycleExercises, newItemEx);
           updateSet(newItemEx.id);
           if (repeatAll && currentUserMesocycleDay) {
             const afterUserMesocycleDay = userMesocycleDays.filter(
@@ -2510,33 +2342,7 @@ export const useOptionsExercise = (item, type, data, close) => {
                   group,
                 };
                 dispatch(updateUserMesocycleExercises(newItemExAll));
-                await updateDatadb(
-                  table.userMesocycleExercises,
-                  'exerciseId = ?, exerciseName = ?, isSaveDB = ?, endTime = ?, startTime = ?, "group" = ? WHERE id = ?',
-                  [
-                    exerciseId,
-                    exerciseName,
-                    0,
-                    endTime,
-                    startTime,
-                    group,
-                    newItemExAll.id,
-                  ],
-                );
-                if (netInfo.isConnected && netInfo.isInternetReachable) {
-                  syncUserMesocycleExercise(
-                    {
-                      exerciseId: exerciseId,
-                      exerciseName: exerciseName,
-                      endTime: endTime,
-                      startTime: startTime,
-                      group: group,
-                    },
-                    newItemExAll.id,
-                    newItemExAll,
-                    userId,
-                  );
-                }
+                await syncDB.update(table.userMesocycleExercises, newItemExAll);
               }
             });
           }
@@ -2586,16 +2392,10 @@ export const useOptionsExercise = (item, type, data, close) => {
               return itemSet.id;
             });
             dispatch(deleteSetHistoryMesocycle(setIds));
-            if (setIds.length > 0) {
-              await updateDatasdb(
-                table.userSetHistoryLogs,
-                'isDelete = ?, isSaveDB = ? WHERE id = ?',
-                setIds.map(item => [1, 0, item]),
-              );
-              if (netInfo.isConnected && netInfo.isInternetReachable) {
-                syncDeletedUserSetHistoryLogs(sets);
-              }
-            }
+            syncDB
+              .batchDelete(table.userSetHistoryLogs, setIds)
+              .then(() => console.log('✅ Deleted in background'))
+              .catch(err => console.error('❌ Delete failed:', err));
           }
         }
       }
@@ -2614,26 +2414,20 @@ export const useOptionsExercise = (item, type, data, close) => {
       userMesocycleDays,
       userMesocycleExercises,
       userSetHistoryLogs,
+      checkNetwork,
     ],
   );
   const removeClick = useCallback(
     async (repeat: boolean) => {
+      if (!checkNetwork()) return;
       if (item) {
         const isSaveDB = false;
         const isDelete = true;
-        const newItemEx = {...item, isSaveDB, isDelete};
+        const newItemEx = { ...item, isSaveDB, isDelete };
 
         actionRemoveAndReplace(true, repeat, item);
         dispatch(updateUserMesocycleExercises(newItemEx));
-
-        await updateDatadb(
-          table.userMesocycleExercises,
-          'isSaveDB = ?, isDelete = ? WHERE id = ?',
-          [0, 1, newItemEx.id],
-        );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncDeletedUserMesocycleExercises([newItemEx]);
-        }
+        await syncDB.delete(table.userMesocycleExercises, newItemEx.id);
         if (repeat) {
           const currentUserMeso = userMesocycleDays.find(
             p => p.id === item.userMesocycleDayId,
@@ -2655,16 +2449,9 @@ export const useOptionsExercise = (item, type, data, close) => {
                 p.userMesocycleDayId === element.id &&
                 p.exerciseId === item.exerciseId,
             );
-            const newItemExMD = {...userEMD, isSaveDB, isDelete};
+            const newItemExMD = { ...userEMD, isSaveDB, isDelete };
             dispatch(updateUserMesocycleExercises(newItemExMD));
-            await updateDatadb(
-              table.userMesocycleExercises,
-              'isSaveDB = ?, isDelete = ? WHERE id = ?',
-              [0, 1, newItemExMD.id],
-            );
-            if (netInfo.isConnected && netInfo.isInternetReachable) {
-              syncDeletedUserMesocycleExercises([newItemExMD]);
-            }
+            await syncDB.delete(table.userMesocycleExercises, newItemExMD);
           });
         }
         const setItems = userSetHistoryLogs.filter(
@@ -2672,16 +2459,10 @@ export const useOptionsExercise = (item, type, data, close) => {
         );
         const setIds = setItems.map(p => p.id);
         dispatch(deleteSetHistoryMesocycle(setIds));
-        if (setIds.length > 0) {
-          await updateDatasdb(
-            table.userSetHistoryLogs,
-            'isDelete = ?, isSaveDB = ? WHERE id = ?',
-            setIds.map(item => [1, 0, item]),
-          );
-          if (netInfo.isConnected && netInfo.isInternetReachable) {
-            syncDeletedUserSetHistoryLogs(setItems);
-          }
-        }
+        syncDB
+          .batchDelete(table.userSetHistoryLogs, setIds)
+          .then(() => console.log('✅ Deleted in background'))
+          .catch(err => console.error('❌ Delete failed:', err));
       }
       close();
     },
@@ -2690,14 +2471,13 @@ export const useOptionsExercise = (item, type, data, close) => {
       close,
       dispatch,
       item,
-      netInfo.isConnected,
-      netInfo.isInternetReachable,
       userMesocycleDays,
       userMesocycleExercises,
       userSetHistoryLogs,
+      checkNetwork,
     ],
   );
-  return {replaceClick, removeClick};
+  return { replaceClick, removeClick };
 };
 export const useSkipWorkout = (itemId: string, close: () => void) => {
   const dispatch = useDispatch();
@@ -2712,7 +2492,7 @@ export const useSkipWorkout = (itemId: string, close: () => void) => {
   const userSetHistoryLogs = useSelector(
     (state: RootState) => state.userSetHistoryLogs.value,
   );
-  const {userId} = useSelector((state: RootState) => state.user.value);
+  const { userId } = useSelector((state: RootState) => state.user.value);
 
   const getIdSoreness = useCallback(
     (exercise: any, userMesocycleDay: userMesocycleDayModel | undefined) => {
@@ -2759,7 +2539,24 @@ export const useSkipWorkout = (itemId: string, close: () => void) => {
     },
     [userMesocycleExercises],
   );
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const skipClick = useCallback(async () => {
+    if (!checkNetwork()) return;
     const activeUserMesocycleDay = userMesocycleDays.find(p => p.id === itemId);
 
     const nowDate = Date.now();
@@ -2857,22 +2654,6 @@ export const useSkipWorkout = (itemId: string, close: () => void) => {
         });
       }
     });
-    if (newItemsExercise.length > 0) {
-      await updateDatasdb(
-        table.userMesocycleExercises,
-        'startTime = ? , endTime = ? , idSoreness = ? , soreness = ? , pumpRating = ? , isSaveDB = ? WHERE id = ?',
-        newItemsExercise.map(item => [
-          item.startTime,
-          item.endTime,
-          item.idSoreness,
-          item.soreness,
-          item.pumpRating,
-          0,
-          item.id,
-        ]),
-      );
-    }
-
     userSetHistoryLogsItems.forEach(elementSet => {
       newItemsSet.push({
         ...elementSet,
@@ -2882,46 +2663,20 @@ export const useSkipWorkout = (itemId: string, close: () => void) => {
         isSaveDB,
       });
     });
-    if (newItemsSet.length > 0) {
-      await updateDatasdb(
-        table.userSetHistoryLogs,
-        'startTime = ? , endTime = ? , isSaveDB = ? , skip = ? WHERE id = ?',
-        newItemsSet.map(item => [
-          item.startTime,
-          item.endTime,
-          0,
-          item.skip,
-          item.id,
-        ]),
-      );
-    }
     dispatch(updateSetsHistory(newItemsSet));
+    await syncDB.batchUpsert(table.userSetHistoryLogs, newItemsSet);
     dispatch(updateUserMesocycleExercisesItems(newItemsExercise));
-    if (newItemsExercise.length > 0) {
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncAddUserMesocycleExercises(newItemsExercise, userId);
-      }
-    }
-    if (newItemsSet.length > 0) {
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncAddUserSetHistoryLogs(newItemsSet, userId);
-      }
-    }
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      syncAllData();
-    }
+    await syncDB.batchUpsert(table.userMesocycleExercises, newItemsExercise);
     close();
   }, [
     close,
     dispatch,
     getIdSoreness,
     itemId,
-    netInfo.isConnected,
-    netInfo.isInternetReachable,
-    userId,
     userMesocycleDays,
     userMesocycleExercises,
     userSetHistoryLogs,
+    checkNetwork,
   ]);
-  return {skipClick};
+  return { skipClick };
 };

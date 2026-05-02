@@ -1,14 +1,15 @@
-import {useNetInfo} from '@react-native-community/netinfo';
-import {useState, useCallback, useMemo, useEffect} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-import {syncUserMesocycleDay} from '~/functions/saveDataMesocycle';
-import {navigate} from '~/navigation/Methods';
-import {getDatadb, updateDatadb} from '~/services/sqllite/db';
-import {table} from '~/services/supabase/tableName';
-import {RootState} from '~/store';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {updateUserMesocycleDay} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {Exercise, RouteParams} from '~/types/previewWorkout';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { syncDB } from '~/middleware/syncDB';
+import { syncManager } from '~/middleware/syncMiddleware';
+import { navigate } from '~/navigation/Methods';
+import { getDatadb } from '~/services/sqllite/db';
+import { table } from '~/services/supabase/tableName';
+import { RootState } from '~/store';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { updateUserMesocycleDay } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { Exercise, RouteParams } from '~/types/previewWorkout';
 
 export const useWorkoutData = (props: RouteParams) => {
   const netInfo = useNetInfo();
@@ -93,7 +94,24 @@ export const useWorkoutData = (props: RouteParams) => {
     setTimeout(() => setLoaded(true), 200);
   }, [processedData]);
 
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const startWorkout = useCallback(async () => {
+    if (!checkNetwork()) return;
     const userMesocycleStartId = userMesocycle?.id;
     const userMesocycleDayStartId = userMesocycleDays.find(
       (p: any) =>
@@ -129,22 +147,12 @@ export const useWorkoutData = (props: RouteParams) => {
         const newItemDay = {
           ...props.previewWorkout,
           start: true,
-          isSaveDB: false,
         };
         dispatch(updateUserMesocycleDay(newItemDay));
-        await updateDatadb(
-          table.userMesocycleDays,
-          'start = ? , isSaveDB = ? WHERE id = ?',
-          [true, 0, props.previewWorkout.id],
-        );
-
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncUserMesocycleDay({start: true}, props.previewWorkout.id);
-        }
-
+        syncDB.update(table.userMesocycleDays, newItemDay).then(() => {});
         navigate('StartedWorkoutRoot', {
           screen: 'StartedWorkoutScreen',
-          params: {name: props.name, item: props.previewWorkout},
+          params: { name: props.name, item: props.previewWorkout },
         });
       } else {
         dispatch(
@@ -175,5 +183,5 @@ export const useWorkoutData = (props: RouteParams) => {
     userMesocycleExercises,
     userSetHistoryLogs,
   ]);
-  return {loaded, data, setIsBlur, isBlur, startWorkout};
+  return { loaded, data, setIsBlur, isBlur, startWorkout };
 };

@@ -1,8 +1,14 @@
-import React, {useCallback} from 'react';
-import {StyleSheet, View, Text, FlatList, TouchableOpacity} from 'react-native';
-import {FoodSelSkel, FoodSelection, CustomButton} from '~/components';
-import {Colors} from '~/style';
-import {scale, verticalScale} from '~/utils/styles';
+import React, { useCallback } from 'react';
+import {
+  StyleSheet,
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+} from 'react-native';
+import { FoodSelSkel, FoodSelection, CustomButton } from '~/components';
+import { Colors } from '~/style';
+import { scale, verticalScale } from '~/utils/styles';
 import {
   categoryItem,
   customCat,
@@ -16,9 +22,9 @@ import {
   space_80,
 } from '~/constants';
 import SimpleLineIcons from 'react-native-vector-icons/SimpleLineIcons';
-import {Gstyles} from '~/style/Gstyles';
-import {useFoodData} from '~/hooks/useDiet';
-import {customFoodTempModel} from '~/store/customFoodTemp/customFoodTempSlice';
+import { Gstyles } from '~/style/Gstyles';
+import { useFoodData } from '~/hooks/useDiet';
+import { userCustomFoodModel } from '~/store/userCustomFood/userCustomFoodSlice';
 
 interface FoodItem {
   item_name: string;
@@ -38,7 +44,7 @@ interface FoodItem {
   sculp_foods: string;
   isFav?: boolean;
 }
-interface CustomFoodItem extends customFoodTempModel {
+interface CustomFoodItem extends userCustomFoodModel {
   isFav?: boolean;
 }
 function FoodData({
@@ -52,7 +58,7 @@ function FoodData({
   itemsSelected,
 }: {
   category: number;
-  showCustomDiet?: (item: customFoodTempModel) => void;
+  showCustomDiet?: (item: userCustomFoodModel) => void;
   searchTxt?: string;
   sortBy?: number;
   direction?: number;
@@ -99,7 +105,8 @@ function FoodData({
           style={styles.viewLoadMore}
           onPress={() => {
             setLoadMore(true);
-          }}>
+          }}
+        >
           <Text style={[Gstyles.txt_16_Blue_600, styles.txt]}>Load More</Text>
           <SimpleLineIcons name="reload" color={Colors.BLUE_100} />
         </TouchableOpacity>
@@ -111,14 +118,14 @@ function FoodData({
       <FlatList
         contentContainerStyle={[
           styles.viewFl,
-          {paddingBottom: verticalScale(space_40)},
+          { paddingBottom: verticalScale(space_40) },
         ]}
-        contentInset={{bottom: verticalScale(100)}}
+        contentInset={{ bottom: verticalScale(100) }}
         data={filterData}
         onScroll={handleScroll}
         // onScrollBeginDrag={() => setBlur(true)}
         initialNumToRender={10}
-        renderItem={({item, index}: {item: any; index: number}) => {
+        renderItem={({ item, index }: { item: any; index: number }) => {
           const isActive =
             listItemSelected.findIndex(
               p => p.item_id === item.item_id && item.category === p.category,
@@ -131,7 +138,8 @@ function FoodData({
                   style={[
                     Gstyles.txt_16_bold_Green_100,
                     styles.filterFoodTitle,
-                  ]}>
+                  ]}
+                >
                   {categoryItem[category].title}
                 </Text>
               )}
@@ -140,7 +148,9 @@ function FoodData({
                 Favorites={item.isFav}
                 item={item}
                 category={category}
-                onPress={() => addselectFood({item: item, isActive: isActive})}
+                onPress={() =>
+                  addselectFood({ item: item, isActive: isActive })
+                }
                 onPressFav={() => {
                   changeToFav(item);
                 }}
@@ -175,9 +185,10 @@ function FoodData({
             style={[
               styles.addFood,
               category === customCat
-                ? {bottom: verticalScale(heightSize)}
-                : {bottom: verticalScale(140)},
-            ]}>
+                ? { bottom: verticalScale(heightSize) }
+                : { bottom: verticalScale(140) },
+            ]}
+          >
             <CustomButton
               styleContainer={styles.centerBtn}
               type="small-primary"
@@ -194,7 +205,7 @@ function FoodData({
   return (
     <View>
       {loaded ? (
-        <View style={{height: '100%'}}>
+        <View style={{ height: '100%' }}>
           {category === customCat && loaded && filterData?.length === 0 && (
             <View style={styles.noList}>
               <Text style={Gstyles.txt_16_Gray_300}>

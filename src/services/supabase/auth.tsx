@@ -5,7 +5,6 @@ import * as Sentry from '@sentry/react-native';
 export const RESET_PASSWORD = async (email: string) => {
   const { data, error } = await supabase.auth.resetPasswordForEmail(email);
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return data ? data : false;
@@ -15,7 +14,6 @@ export const UPDATE_USER = async (new_password: string) => {
     password: new_password,
   });
   if (res.error && res.error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(res.error?.message || 'Unknown error'));
   }
   return res;
@@ -26,7 +24,6 @@ export const SING_UP = async (emailIn: string, passIn: string) => {
     password: passIn,
   });
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return data.user
@@ -88,7 +85,6 @@ export const SING_IN = async (emailIn: string, passIn: string) => {
     password: passIn,
   });
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return data.user
@@ -99,7 +95,6 @@ export const SING_OUT = async () => {
   const { error } = await supabase.auth.signOut();
 
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return error;
@@ -122,7 +117,6 @@ export const SET_SESSION_LOGIN = async (
     refresh_token: refreshToken,
   });
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return data ? data : error;
@@ -133,7 +127,6 @@ export const SET_DATA_SETTING = async (table: string, input: any) => {
     .update({ email: input.email })
     .eq('userId', input.userId);
   if (error && error?.message !== txtErrorConnection) {
-    debugger;
     Sentry.captureException(new Error(error?.message || 'Unknown error'));
   }
   return data ? data : false;

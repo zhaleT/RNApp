@@ -10,7 +10,6 @@ import {
   getDatadb,
   insertDataUserMesocycleDays,
   insertDataWeeklyChekin,
-  syncAllData,
 } from '~/services/sqllite/db';
 import React, { useReducer, useState } from 'react';
 import { replace } from '~/navigation/Methods';
@@ -33,7 +32,7 @@ import { getDietAction } from '~/store/diet/action';
 import { getComboAction } from '~/store/combo/action';
 import { store } from '~/store';
 import { getUserFavFoodAction } from '~/store/favFood/action';
-import { getUserCustomFoodAction } from '~/store/customFoodTemp/action';
+import { getUserCustomFoodAction } from '~/store/userCustomFood/action';
 import { getWorkoutPlan_MenAction } from '~/store/workoutPlans_Men/action';
 import { getWorkoutPlan_WomanAction } from '~/store/workoutPlans_Woman/action';
 import { getExercises_AllAction } from '~/store/Exercises_All/action';
@@ -88,7 +87,7 @@ export default function index() {
   );
   const userMesocycle = useSelector(state => state?.userMesocycle?.value);
 
-  const customFoodTemp = useSelector(state => state?.customFoodTemp?.value);
+  const userCustomFood = useSelector(state => state?.userCustomFood?.value);
   const favouritList = useSelector(state => state?.favFood.favList);
   const combo = useSelector(state => state?.combo.value);
 
@@ -145,6 +144,7 @@ export default function index() {
       syncing: false,
     },
   );
+
   React.useEffect(() => {
     if (
       persent == 1
@@ -250,12 +250,12 @@ export default function index() {
     });
   }
   async function userSetCustomFood() {
-    const customFoodTempIds = customFoodTemp.map(item => {
+    const userCustomFoodIds = userCustomFood.map(item => {
       return `${item.id}`;
     });
     const input = {
       user_id: userId,
-      excluded_ids: customFoodTempIds,
+      excluded_ids: userCustomFoodIds,
       name_filter: filterDate.userCustomFood,
     };
     await store.dispatch(getUserCustomFoodAction(input)).then(res => {
@@ -466,7 +466,6 @@ export default function index() {
     });
   }
   async function getUserSetting() {
-    debugger;
     if (isSaveDBUser && changeUser === undefined) {
       await store.dispatch(getUserAction(userId)).then(res => {
         dispatch(setUserSettingsVer(true));
@@ -481,7 +480,6 @@ export default function index() {
     workoutPlan_woman: number;
     exercise_all: number;
   }) {
-    debugger;
     if (!userCardioHistory_Ver) {
       await userCardioHistory();
     }
@@ -537,7 +535,6 @@ export default function index() {
         res.payload.data.length > 0
       ) {
         fetchAllData(res.payload.data[0]);
-        syncAllData();
       } else {
         updateEvent({ isOfflineSync: true });
       }

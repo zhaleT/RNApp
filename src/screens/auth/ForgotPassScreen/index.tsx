@@ -1,5 +1,5 @@
 import SimpleLineIcons from 'react-native-vector-icons/SimpleLineIcons';
-import React, {useState} from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Text,
   View,
@@ -11,17 +11,17 @@ import {
   StatusBar,
   TouchableOpacity,
 } from 'react-native';
-import {FormProvider, useForm} from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {resetPasswordAction} from '~/store/user/action';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { resetPasswordAction } from '~/store/user/action';
 import {
   CustomButton,
   CustomInput,
   AlertToast,
   ImageBackground,
 } from '~/components';
-import {Gstyles} from '~/style/Gstyles';
+import { Gstyles } from '~/style/Gstyles';
 import {
   LoginImg,
   space_16,
@@ -31,11 +31,12 @@ import {
   space_40,
   space_52,
 } from '~/constants';
-import {goBack} from '~/navigation/Methods';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {useDispatch, useSelector} from 'react-redux';
-import {Colors} from '~/style';
-import {scale, verticalScale} from '~/utils/styles';
+import { goBack } from '~/navigation/Methods';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { Colors } from '~/style';
+import { scale, verticalScale } from '~/utils/styles';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const schema = yup.object().shape({
   email: yup.string().email().required('required'),
@@ -50,8 +51,25 @@ function ForgotPassScreen() {
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState, getValues, setValue} = methods;
-  const restpass = async (formData: {email: any}) => {
+  const { handleSubmit, register, formState, getValues, setValue } = methods;
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
+  const restpass = async (formData: { email: any }) => {
+    if (!checkNetwork()) return;
     setBtnLoading(true);
     Keyboard.dismiss();
     const resultRecover = resetPasswordAction(formData?.email);
@@ -97,7 +115,8 @@ function ForgotPassScreen() {
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <KeyboardAvoidingView
             behavior={'position'}
-            style={Gstyles.background_general}>
+            style={Gstyles.background_general}
+          >
             <StatusBar
               backgroundColor={'transparent'}
               barStyle="dark-content"
@@ -116,10 +135,11 @@ function ForgotPassScreen() {
 
               <TouchableOpacity
                 style={[Gstyles.arrowBtn, styles.btnBack]}
-                onPress={() => goBack()}>
+                onPress={() => goBack()}
+              >
                 <SimpleLineIcons
                   name="arrow-left"
-                  style={{fontSize: 18, color: Colors.BLACK}}
+                  style={{ fontSize: 18, color: Colors.BLACK }}
                 />
               </TouchableOpacity>
 
@@ -129,7 +149,7 @@ function ForgotPassScreen() {
                     {...register('email')}
                     placeholder2="Email"
                     placeholder="Email"
-                    {...{formState}}
+                    {...{ formState }}
                     keyboardType="email-address"
                     rightRemoveIcon={true}
                   />
@@ -148,7 +168,11 @@ function ForgotPassScreen() {
                 {messageSend && (
                   <View style={styles.messageSend}>
                     <Text
-                      style={[Gstyles.txt_20_Gray_100, {textAlign: 'justify'}]}>
+                      style={[
+                        Gstyles.txt_20_Gray_100,
+                        { textAlign: 'justify' },
+                      ]}
+                    >
                       If we find a user with email address{' '}
                       <Text style={[Gstyles.txt_20_bold_Gray_100]}>
                         {getValues('email')}
@@ -168,7 +192,7 @@ function ForgotPassScreen() {
 
 export default ForgotPassScreen;
 const styles = StyleSheet.create({
-  main: {flex: 1, width: '100%'},
+  main: { flex: 1, width: '100%' },
   titleForgot: {
     textAlign: 'left',
     paddingTop: verticalScale(space_16),

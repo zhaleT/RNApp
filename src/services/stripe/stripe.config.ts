@@ -1,13 +1,10 @@
 export const STRIPE_CONFIG = {
-  // Publishable Key از Stripe (مرحله 1)
   publishableKey:
     'pk_test_51SJzfjCevFALfPGcRUWUWb4tSUQ7Nq0KQJQjezKCN552VLJMuj2gAeiBQUB7YhQ0ZZGwjcFWCLybkFNGFe9TCmKH00KQtenjyd', // ← اینجا بذار
 
-  // URL Edge Function (بعداً میذاریم)
   edgeFunctionUrl:
-    'https://xhwicmzcrqrpectawsbl.supabase.co/functions/v1/stripe-payment', // ← الان خالی بذار
+    'https://xhwicmzcrqrpectawsbl.supabase.co/functions/v1/stripe-payment',
 
-  // دو پلن اشتراک
   plans: {
     monthly: {
       id: 'monthly',

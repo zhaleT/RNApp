@@ -1,19 +1,21 @@
-import {StyleSheet, Text, View} from 'react-native';
-import React, {memo, useCallback, useState} from 'react';
-import {Gstyles} from '~/style/Gstyles';
-import {scale, verticalScale} from '~/utils/styles';
-import {CustomButton, CustomInput, ModalMain} from '~/components';
-import {FormProvider, useForm} from 'react-hook-form';
+import { StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useState } from 'react';
+import { Gstyles } from '~/style/Gstyles';
+import { scale, verticalScale } from '~/utils/styles';
+import { CustomButton, CustomInput, ModalMain } from '~/components';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {useSelector, useDispatch} from 'react-redux';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {setEndDiet} from '~/store/onboardingDiet/onboardingDietSlice';
-import {endDiet} from '~/store/diet/dietSlice';
-import {space_12, space_20} from '~/constants';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useSelector, useDispatch } from 'react-redux';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { setEndDiet } from '~/store/onboardingDiet/onboardingDietSlice';
+import { remove as endDiet } from '~/store/diet/dietSlice';
+import { space_12, space_20 } from '~/constants';
 import notifee from '@notifee/react-native';
-import {saveEndOtherOnboardingDietDB} from '~/functions/savaDataDiet';
-import {RootState} from '~/store';
+import { saveEndOtherOnboardingDietDB } from '~/functions/savaDataDiet';
+import { RootState } from '~/store';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 interface Props {
   show: boolean;
   close: any;
@@ -36,9 +38,25 @@ const EndDiet: React.FC<Props> = memo(props => {
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {register, formState, watch} = methods;
+  const { register, formState, watch } = methods;
 
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
   const endDietClick = useCallback(() => {
+    if (!checkNetwork()) return;
     dispatch(setEndDiet(onboardingDiet.id));
     dispatch(endDiet(onboardingDiet.id));
     notifee.cancelAllNotifications();
@@ -53,6 +71,7 @@ const EndDiet: React.FC<Props> = memo(props => {
     netInfo.isInternetReachable,
     onboardingDiet.id,
     props,
+    checkNetwork,
   ]);
   React.useEffect(() => {
     watch(values => {
@@ -68,8 +87,10 @@ const EndDiet: React.FC<Props> = memo(props => {
     <ModalMain show={props.show} backgroundClick={props.close}>
       <FormProvider {...methods}>
         <View style={styles.mainContainer}>
-          <View style={{marginBottom: verticalScale(space_12)}}>
-            <Text style={[Gstyles.header_20_Green_100, {textAlign: 'center'}]}>
+          <View style={{ marginBottom: verticalScale(space_12) }}>
+            <Text
+              style={[Gstyles.header_20_Green_100, { textAlign: 'center' }]}
+            >
               End my diet
             </Text>
             <Text style={[Gstyles.txt_13_Gray_100, styles.text]}>
@@ -83,7 +104,7 @@ const EndDiet: React.FC<Props> = memo(props => {
             {...register('type')}
             placeholder2="type..."
             placeholder="type"
-            {...{formState}}
+            {...{ formState }}
           />
         </View>
         <View style={styles.viewBtn}>

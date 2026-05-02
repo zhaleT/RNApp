@@ -1,6 +1,8 @@
-import React, {useState} from 'react';
-import {AppState, Keyboard} from 'react-native';
-import {useSelector, useDispatch} from 'react-redux';
+import React, { useCallback, useState } from 'react';
+import { AppState, Keyboard } from 'react-native';
+import { useSelector, useDispatch } from 'react-redux';
+import { syncManager } from '~/middleware/syncMiddleware';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 
 import {
   setCountDownWork,
@@ -71,7 +73,24 @@ export default function index() {
       isSave: true,
     });
   };
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const playTimerWork = () => {
+    if (!checkNetwork()) return;
     setSync(true);
     dispatch(setStartWork(workInterval));
     clearInterval(timer);
@@ -81,6 +100,7 @@ export default function index() {
     setTimer(timerInterval);
   };
   const playTimerRest = () => {
+    if (!checkNetwork()) return;
     setSync(true);
     dispatch(setTimeRest(restInterval));
     clearInterval(timer);
@@ -134,6 +154,7 @@ export default function index() {
     };
   }, []);
   const stopTimer = () => {
+    if (!checkNetwork()) return;
     clearInterval(timer);
     dispatch(setPaused(true));
   };
@@ -151,6 +172,7 @@ export default function index() {
     return changeFormatTime(value);
   };
   const restartSet = () => {
+    if (!checkNetwork()) return;
     clearInterval(timer);
     dispatch(setRestartSet());
     playTimerWork();
@@ -160,6 +182,7 @@ export default function index() {
     isSave: boolean,
     fisrt: boolean,
   ) => {
+    if (!checkNetwork()) return;
     if (!fisrt) {
       if (!isSave) {
         dispatch(
@@ -190,6 +213,7 @@ export default function index() {
   };
   const formatWorkInterval = React.useCallback(
     (text: string, isSave: boolean, fisrt: boolean) => {
+      if (!checkNetwork()) return;
       if (!fisrt) {
         if (!isSave) {
           dispatch(
@@ -218,7 +242,7 @@ export default function index() {
         }
       }
     },
-    [workInterval],
+    [workInterval, checkNetwork],
   );
   return {
     paused,
@@ -251,5 +275,6 @@ export default function index() {
     setsInput,
     keyboardHeight,
     clearTimer,
+    checkNetwork,
   };
 }

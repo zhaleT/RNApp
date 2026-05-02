@@ -1,7 +1,13 @@
-import React, {memo, useCallback, useMemo, useState} from 'react';
-import {StyleSheet, Text, View, TouchableOpacity, Platform} from 'react-native';
-import {useDispatch, useSelector} from 'react-redux';
-import {CheckInfoSvg, PlusSvg} from '~/assets/icons';
+import React, { memo, useCallback, useMemo, useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  Platform,
+} from 'react-native';
+import { useDispatch, useSelector } from 'react-redux';
+import { CheckInfoSvg, PlusSvg } from '~/assets/icons';
 import {
   AllPortion,
   BlurViewHeader,
@@ -10,10 +16,10 @@ import {
   ImageBackground,
   UserFood,
 } from '~/components';
-import {navigate} from '~/navigation/Methods';
-import {dietModel, updateFood} from '~/store/diet/dietSlice';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {WarningSvg} from '~/assets/icons';
+import { navigate } from '~/navigation/Methods';
+import { update as updateFood } from '~/store/diet/dietSlice';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { WarningSvg } from '~/assets/icons';
 import {
   headerSize,
   space_12,
@@ -23,10 +29,11 @@ import {
   space_32,
   space_4,
 } from '~/constants';
-import {Gstyles} from '~/style/Gstyles';
-import {scale, verticalScale} from '~/utils/styles';
-import {RootState} from '~/store';
-import {syncDietDB} from '~/functions/savaDataDiet';
+import { Gstyles } from '~/style/Gstyles';
+import { scale, verticalScale } from '~/utils/styles';
+import { RootState } from '~/store';
+import { syncManager } from '~/middleware/syncMiddleware';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 
 interface Props {
   route: any;
@@ -52,11 +59,11 @@ interface FoodItem {
   servingS: number;
 }
 const FoodScreen: React.FC<Props> = memo((props: Props) => {
-  props.navigation.setOptions({swipeEnabled: false});
+  props.navigation.setOptions({ swipeEnabled: false });
   const netInfo = useNetInfo();
   const dispatch = useDispatch();
   const selectedMeal = props.route?.params?.selectedMeal;
-  const {proteinT, carbsT, fatT, id} = props.route?.params?.selectedMeal;
+  const { proteinT, carbsT, fatT, id } = props.route?.params?.selectedMeal;
   const [itemsValP, setItemsValP] = useState(0);
   const [itemsValC, setItemsValC] = useState(0);
   const [itemsValF, setItemsValF] = useState(0);
@@ -65,7 +72,8 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
   const [dataFood, setDataFood] = useState<FoodItem[]>(
     props.route?.params?.items ? props.route?.params?.items : [],
   );
-  const {userId} = useSelector((state: RootState) => state?.user?.value);
+  const { userId } = useSelector((state: RootState) => state?.user?.value);
+  const diets = useSelector((state: RootState) => state?.diet.value);
 
   const [removeItem, setRemoveItem] = useState<{
     show: boolean;
@@ -93,9 +101,26 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
     setItemsValF(Math.round(valF / 5) * 5);
   }, [dataFood]);
   const dataDiet = useSelector((state: RootState) => state?.diet.value);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const logMeal = useCallback(() => {
+    if (!checkNetwork()) return;
     const food = dataFood.length > 0 ? JSON.stringify(dataFood) : null;
+
     const protein = Math.round(itemsValP);
     const carbs = Math.round(itemsValC);
     const fat = Math.round(itemsValF);
@@ -103,6 +128,7 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
     const isSaveDB = false;
     dispatch(
       updateFood({
+        ...dataDiet.find(p => p.id === id),
         id: id,
         food: food,
         protein: protein,
@@ -112,19 +138,6 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
         isSaveDB: isSaveDB,
       }),
     );
-    if (netInfo.isConnected && netInfo.isInternetReachable) {
-      const newItem = {
-        ...dataDiet.find(p => p.id === id),
-        food: food,
-        protein: protein,
-        carbs: carbs,
-        fat: fat,
-        status_food: status_food,
-      };
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-shadow
-      const {isSaveDB, isDelete, ...rest} = newItem;
-      syncDietDB([rest] as dietModel[], userId);
-    }
     navigate('DietRoot', {
       screen: 'DietScreen',
     });
@@ -136,9 +149,7 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
     itemsValC,
     itemsValF,
     itemsValP,
-    netInfo.isConnected,
-    netInfo.isInternetReachable,
-    userId,
+    checkNetwork,
   ]);
   const changeValueGrm = useCallback(
     (value: number, idItem: number) => {
@@ -162,7 +173,7 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
     (item: FoodItem) => {
       setDataFood([
         ...dataFood.filter(
-          (p: {item_id: number}) => p.item_id !== item.item_id,
+          (p: { item_id: number }) => p.item_id !== item.item_id,
         ),
       ]);
       setRemoveItem({
@@ -214,14 +225,15 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
                 screen: 'DietScreen',
               });
             }
-          }}>
-          <Text style={[Gstyles.txt_13_bold_Red, {fontSize: 14}]}>Close</Text>
+          }}
+        >
+          <Text style={[Gstyles.txt_13_bold_Red, { fontSize: 14 }]}>Close</Text>
         </TouchableOpacity>
         <Text style={[Gstyles.txt_16_Gray_300]}>
           {props.route?.params?.name}
         </Text>
         <TouchableOpacity onPress={logMeal}>
-          <Text style={[Gstyles.txt_13_bold_Green_100, {fontSize: 14}]}>
+          <Text style={[Gstyles.txt_13_bold_Green_100, { fontSize: 14 }]}>
             Done
           </Text>
         </TouchableOpacity>
@@ -255,7 +267,8 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
               Platform.OS === 'android' ? space_28 : space_12,
             ),
           },
-        ]}>
+        ]}
+      >
         {dataFood && dataFood?.length > 0 ? (
           <UserFood
             dataFood={dataFood}
@@ -279,7 +292,8 @@ const FoodScreen: React.FC<Props> = memo((props: Props) => {
         <View style={[styles.viewPlus]}>
           <TouchableOpacity
             style={[styles.containerPlus]}
-            onPress={onClickAddFood}>
+            onPress={onClickAddFood}
+          >
             <PlusSvg />
           </TouchableOpacity>
         </View>

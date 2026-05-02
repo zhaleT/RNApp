@@ -65,15 +65,14 @@ const initialState: userState = {
 };
 
 export const userSlice = createSlice({
-  name: 'user',
+  name: 'userSettings',
   initialState,
   reducers: {
     updateUserForClient: (state, action) => {
       state.value = action.payload;
     },
-    updateUser: (state, action) => {
+    update: (state, action) => {
       state.value = action.payload;
-      state.isSaveDB = false;
     },
     changeProfileData: (state, action) => {
       state.value.mu = action.payload.mu;
@@ -128,7 +127,7 @@ export const userSlice = createSlice({
     });
     builder.addCase(signOutAction.fulfilled, (state, action) => {
       if (!action.payload) {
-        state.value.userId = '';
+        state.value = initialState.value;
         state.error = '';
         state.loading = false;
       } else {
@@ -168,7 +167,7 @@ export const {
   changeProfileData,
   setAllowGoogleFit,
   setAllowHealthKit,
-  updateUser,
+  update,
   setIsOnboarding,
   deleteInfoUser,
   updateUserForClient,

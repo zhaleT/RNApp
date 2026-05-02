@@ -1,21 +1,21 @@
-import {StyleSheet, Text, View} from 'react-native';
-import React, {memo} from 'react';
-import {Gstyles} from '~/style/Gstyles';
-import {verticalScale} from '~/utils/styles';
-import {CustomButton, CustomInput, ModalMain} from '~/components';
-import {FormProvider, useForm} from 'react-hook-form';
+import { StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback } from 'react';
+import { Gstyles } from '~/style/Gstyles';
+import { verticalScale } from '~/utils/styles';
+import { CustomButton, CustomInput, ModalMain } from '~/components';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {useDispatch, useSelector} from 'react-redux';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useDispatch, useSelector } from 'react-redux';
 import {
-  addAndUpdateUserMesocycle,
+  update as addAndUpdateUserMesocycle,
   userMesocycleModel,
 } from '~/store/userMesocycle/userMesocycleSlice';
-import {space_20} from '~/constants';
-import {table} from '~/services/supabase/tableName';
-import {updateDatadb} from '~/services/sqllite/db';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {syncUserMesocycle} from '~/functions/saveDataMesocycle';
+import { space_20 } from '~/constants';
+import { table } from '~/services/supabase/tableName';
+import { syncDB } from '~/middleware/syncDB';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 interface Props {
   show: boolean;
@@ -27,7 +27,6 @@ const schema = yup.object().shape({
 });
 const AddNotesMesocycle: React.FC<Props> = memo(
   props => {
-    const netInfo = useNetInfo();
     const dispatch = useDispatch();
     const methods = useForm({
       resolver: yupResolver(schema),
@@ -37,26 +36,34 @@ const AddNotesMesocycle: React.FC<Props> = memo(
       (state: any) => state.userMesocycle.value,
     );
 
-    const {register, formState, getValues, setValue} = methods;
+    const { register, formState, getValues, setValue } = methods;
     React.useEffect(() => {
       setValue('notes', props.item.notes);
     }, [props.item, setValue]);
+    const checkNetwork = useCallback(
+      (message = 'No internet connection!\nPlease try again when online.') => {
+        if (!syncManager.isOnline) {
+          dispatch(
+            setAlertMsg({
+              aType: 'danger',
+              txtResultSave: message,
+            }),
+          );
+          return false; // ❌ offline
+        }
+        return true; // ✅ online
+      },
+      [dispatch],
+    );
     const addNotes = async () => {
+      if (!checkNetwork()) return;
       const notes = getValues('notes');
       const item = props.item;
       item.notes = notes;
-      item.isSaveDB = 0;
       if (userMesocycle.id === item.id) {
         dispatch(addAndUpdateUserMesocycle(item));
       }
-      await updateDatadb(
-        table.userMesocycle,
-        'notes = ?, isSaveDB = ? WHERE id = ?',
-        [item.notes, 0, item.id],
-      );
-      if (netInfo.isConnected && netInfo.isInternetReachable) {
-        syncUserMesocycle({notes: item.notes}, item.id);
-      }
+      await syncDB.update(table.userMesocycle, item);
       props.close();
     };
 
@@ -64,7 +71,7 @@ const AddNotesMesocycle: React.FC<Props> = memo(
       <ModalMain show={props.show}>
         <View style={styles.mainContainer}>
           <FormProvider {...methods}>
-            <View style={{height: verticalScale(180)}}>
+            <View style={{ height: verticalScale(180) }}>
               <Text style={[Gstyles.headerGray_100, styles.text]}>
                 Add a new note
               </Text>
@@ -72,7 +79,7 @@ const AddNotesMesocycle: React.FC<Props> = memo(
                 {...register('notes')}
                 placeholder2="Type..."
                 placeholder="Notes"
-                {...{formState}}
+                {...{ formState }}
                 textArea
               />
             </View>

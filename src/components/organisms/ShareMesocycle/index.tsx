@@ -1,25 +1,26 @@
-import {StyleSheet, Text, View} from 'react-native';
-import React, {memo, useState} from 'react';
-import {Gstyles} from '~/style/Gstyles';
-import {scale, verticalScale} from '~/utils/styles';
-import {CustomButton, CustomInput, ModalMain} from '~/components';
-import {FormProvider, useForm} from 'react-hook-form';
+import { StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useState } from 'react';
+import { Gstyles } from '~/style/Gstyles';
+import { scale, verticalScale } from '~/utils/styles';
+import { CustomButton, CustomInput, ModalMain } from '~/components';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {useDispatch} from 'react-redux';
-import {userMesocycleModel} from '~/store/userMesocycle/userMesocycleSlice';
-import {space_12, space_8, txtErrorConnection} from '~/constants';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {Colors} from '~/style';
-import {getUserByShareCodeAction} from '~/store/user/action';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {userMesocycleDayModel} from '~/store/userMesocycleDays/userMesocycleDaysSlice';
-import {userMesocycleExercisesModel} from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
-import {userSetHistoryLogsModel} from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useDispatch } from 'react-redux';
+import { userMesocycleModel } from '~/store/userMesocycle/userMesocycleSlice';
+import { space_12, space_8, txtErrorConnection } from '~/constants';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { Colors } from '~/style';
+import { getUserByShareCodeAction } from '~/store/user/action';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { userMesocycleDayModel } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
+import { userMesocycleExercisesModel } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
+import { userSetHistoryLogsModel } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
 import uuid from 'react-native-uuid';
 import moment from 'moment';
-import {initializeSets, Sets} from '~/functions';
-import {setUserMesocycleAllAction} from '~/store/userMesocycle/action';
+import { initializeSets, Sets } from '~/functions';
+import { setUserMesocycleAllAction } from '~/store/userMesocycle/action';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 interface Props {
   show: boolean;
@@ -39,11 +40,27 @@ const ShareMesocycle: React.FC<Props> = memo(
     });
     const [shareCode, setShareCode] = useState('');
     const [isClickAdd, setIsClickAdd] = useState(false);
-    const {register, formState} = methods;
+    const { register, formState } = methods;
+    const checkNetwork = useCallback(
+      (message = 'No internet connection!\nPlease try again when online.') => {
+        if (!syncManager.isOnline) {
+          dispatch(
+            setAlertMsg({
+              aType: 'danger',
+              txtResultSave: message,
+            }),
+          );
+          return false; // ❌ offline
+        }
+        return true; // ✅ online
+      },
+      [dispatch],
+    );
     const shareMesocycle = React.useCallback(async () => {
       try {
+        if (!checkNetwork()) return;
         setIsClickAdd(true);
-        const {data: userData, error: userError} =
+        const { data: userData, error: userError } =
           await getUserByShareCodeAction(parseInt(shareCode, 10));
         if (userError?.message === txtErrorConnection) {
           dispatch(
@@ -107,11 +124,11 @@ const ShareMesocycle: React.FC<Props> = memo(
 
                 const itemsUserMesocycleExercises = userMesocycleExercises
                   .filter(
-                    (p: {userMesocycleDayId: string}) =>
+                    (p: { userMesocycleDayId: string }) =>
                       p.userMesocycleDayId === element.id,
                   )
                   .sort(
-                    (a: {index: number}, b: {index: number}) =>
+                    (a: { index: number }, b: { index: number }) =>
                       a.index - b.index,
                   );
                 let exercisesDay: userMesocycleExercisesModel[] = [];
@@ -154,7 +171,7 @@ const ShareMesocycle: React.FC<Props> = memo(
                       const isPrimary = JSON.parse(
                         props.item.groupProgressions || '',
                       ).find(
-                        (p: {group: string}) => p.group === itemEx.group,
+                        (p: { group: string }) => p.group === itemEx.group,
                       )?.primary;
                       const countSet = itemEx.group ? Sets(itemEx.group) : 0;
                       const itemsSets = initializeSets(
@@ -252,14 +269,15 @@ const ShareMesocycle: React.FC<Props> = memo(
             <View style={{}}>
               <View style={styles.content}>
                 <Text
-                  style={[Gstyles.txt_16_bold_Green_100, styles.viewTitile]}>
+                  style={[Gstyles.txt_16_bold_Green_100, styles.viewTitile]}
+                >
                   Share a Mesocycle
                 </Text>
                 <CustomInput
                   {...register('code')}
                   placeholder2="Enter a Profile Code"
                   placeholder="Code"
-                  {...{formState}}
+                  {...{ formState }}
                   onChangeTxt={val => {
                     setShareCode(val);
                   }}
@@ -271,7 +289,7 @@ const ShareMesocycle: React.FC<Props> = memo(
                   type="small-tertiary"
                   text={'Close'}
                   onPress={props.close}
-                  textStyle={{color: Colors.RED_500}}
+                  textStyle={{ color: Colors.RED_500 }}
                 />
                 <CustomButton
                   type={!isClickAdd ? 'small-primary' : 'small-disabled'}

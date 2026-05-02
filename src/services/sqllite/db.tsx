@@ -1,29 +1,7 @@
 import SQLite from 'react-native-sqlite-storage';
-import {table} from '../supabase/tableName';
-import {DELETE_ALL_DATA, UPDATE_ALL_DATA} from '../supabase/getSetData';
-import {groupBy} from '~/functions';
-import * as Sentry from '@sentry/react-native';
+import { table } from '../supabase/tableName';
 var RNFS = require('react-native-fs');
-import NetInfo from '@react-native-community/netinfo';
-import {DOWNLOAD_PHOTO} from '../supabase/weeklyCheckinData';
-import {store} from '~/store';
-import {syncCardioHistoryLog, syncUserSetting} from '~/functions/saveDataOther';
-import {
-  syncCustomFoodDB,
-  syncFavFoodDB,
-  syncOnboardingDiet,
-  syncCombosDB,
-  saveDietDB,
-  saveEndOtherOnboardingDiet,
-} from '~/functions/savaDataDiet';
-import {
-  syncMesocycleDelete,
-  syncMesocycleDeleteMesocycle,
-  syncMesocycleNotUpdate,
-  syncMesocycleNotUpdateMesocycle,
-  saveCustomExercises,
-} from '~/functions/saveDataMesocycle';
-import {txtErrorConnection} from '~/constants';
+import { DOWNLOAD_PHOTO } from '../supabase/weeklyCheckinData';
 
 // SQLite.DEBUG(true);
 // SQLite.enablePromise(true);
@@ -39,6 +17,65 @@ const db = SQLite.openDatabase(
     console.log('Error opening database: ', error);
   },
 );
+export const executeSql = async (sql, params = []) => {
+  try {
+    return new Promise((resolve, reject) => {
+      db.transaction(tx => {
+        tx.executeSql(
+          sql,
+          params,
+          (_, result) => {
+            console.log(`✅ SQL executed: ${sql.substring(0, 50)}...`);
+            resolve(result);
+          },
+          (_, error) => {
+            console.error('\n❌ ═══ SQLite Error Details ═══');
+            console.error('SQL:', sql);
+            console.error('Params:', params);
+            console.error('Error Code:', error.code);
+            console.error('Error Message:', error.message);
+            console.error('Full Error:', JSON.stringify(error, null, 2));
+            console.error('═══════════════════════════════\n');
+            reject(error);
+          },
+        );
+      });
+    });
+  } catch (error) {
+    console.error('❌ executeSql error:', error);
+    throw error;
+  }
+};
+
+/**
+ * ✅ اجرای چند query در یک transaction
+ * @param {array} queries - Array of {sql, params}
+ */
+export const executeBatch = async queries => {
+  try {
+    return new Promise((resolve, reject) => {
+      db.transaction(
+        tx => {
+          queries.forEach(({ sql, params = [] }) => {
+            tx.executeSql(sql, params);
+          });
+        },
+        error => {
+          console.error('❌ Batch transaction failed:', error);
+          reject(error);
+        },
+        () => {
+          console.log('✅ Batch transaction successful');
+          resolve();
+        },
+      );
+    });
+  } catch (error) {
+    console.error('❌ executeBatch error:', error);
+    throw error;
+  }
+};
+
 /// empty all table
 export const emptyAllTables = () => {
   return new Promise((resolve, reject) => {
@@ -900,628 +937,6 @@ export const getDatadb = (tableName, filter) => {
     } catch (error) {
       reject(error); // Reject the promise in case of an exception
     }
-  });
-};
-export const updateDatadb = (tableName, lableData, data) => {
-  return new Promise((resolve, reject) => {
-    try {
-      db.transaction(tx => {
-        tx.executeSql(
-          `UPDATE ${tableName} SET ${lableData}`,
-          data,
-          (tx, result) => {
-            console.log('Data updated successfully');
-            resolve(true);
-          },
-          (tx, error) => {
-            console.log('Error updating data: ', error);
-          },
-        );
-      });
-    } catch (error) {
-      reject(error); // Reject the promise in case of an exception
-    }
-  });
-};
-export const updateDatasdb = (tableName, lableData, dataArray) => {
-  return new Promise((resolve, reject) => {
-    try {
-      db.transaction(tx => {
-        Promise.all(
-          dataArray.map(
-            data =>
-              new Promise((resolveQuery, rejectQuery) => {
-                tx.executeSql(
-                  `UPDATE ${tableName} SET ${lableData}`,
-                  data,
-                  (_, result) => {
-                    if (result.rowsAffected > 0) {
-                      resolveQuery(result);
-                    } else {
-                      resolveQuery(null);
-                    }
-                  },
-                  (_, error) => {
-                    console.error('SQL Error:', error);
-                    rejectQuery(error);
-                    return false;
-                  },
-                );
-              }),
-          ),
-        )
-          .then(results => {
-            resolve(results);
-          })
-          .catch(error => {
-            console.error('Update Error:', error);
-            reject(error);
-          });
-      });
-    } catch (error) {
-      console.error('Transaction Error:', error);
-      reject(error);
-    }
-  });
-};
-export const deleteDatadb = (tableName, ids) => {
-  const placeholders = ids.map(() => '?').join(','); // Create placeholders like "?, ?, ?"
-
-  return new Promise((resolve, reject) => {
-    try {
-      db.transaction(tx => {
-        // Execute the DELETE query using placeholders and passing the ids array
-        tx.executeSql(
-          `DELETE FROM ${tableName} WHERE id IN (${placeholders})`,
-          ids, // Pass the entire array of ids
-          (tx, result) => {
-            console.log('Data deleted successfully');
-            resolve(true); // Resolve the promise if successful
-          },
-          (tx, error) => {
-            console.log('Error deleting data: ', error);
-            reject(error); // Reject the promise in case of an error
-          },
-        );
-      });
-    } catch (error) {
-      reject(error); // Reject the promise in case of an exception
-    }
-  });
-};
-export const updateMesocycledb = (
-  dataUserMesocycle,
-  dataUserMesocycleDays,
-  dataUserMesocycleExercises,
-  dataUserSetHistoyLogs,
-) => {
-  insertDataUserMesocycles([dataUserMesocycle], 0, 0);
-  insertDataUserMesocycleDays(dataUserMesocycleDays, 0);
-  insertDataUserMesocycleExercises(dataUserMesocycleExercises, 0);
-  insertDataUserSetHistoryLogs(dataUserSetHistoyLogs, 0);
-};
-export const getDataNotUpdate = (tableName, isDelete) => {
-  return new Promise((resolve, reject) => {
-    try {
-      if (!db) {
-        console.error('Database is not initialized');
-        reject('Database not initialized');
-        return;
-      }
-      db.transaction(tx => {
-        tx.executeSql(
-          // `SELECT * FROM ${tableName}`,
-          isDelete
-            ? `SELECT * FROM ${tableName} WHERE isSaveDB = 0 AND isDelete = 0`
-            : `SELECT * FROM ${tableName} WHERE isSaveDB = 0`,
-          [],
-          (tx, results) => {
-            let data = [];
-            for (let i = 0; i < results.rows.length; i++) {
-              if (results.rows.item(i).id) {
-                data.push(results.rows.item(i));
-              }
-            }
-            resolve(data);
-          },
-          (tx, error) => {
-            console.error('Error fetching data:', error);
-            reject(error);
-          },
-        );
-      });
-    } catch (error) {
-      console.error('Unexpected error:', error);
-      reject(error);
-    }
-  });
-};
-export const getDataNotUpdateForSyncMesocycle = async (
-  tableName,
-  isUserMesocycle,
-  userMesocycleId,
-) => {
-  return new Promise((resolve, reject) => {
-    try {
-      if (!db) {
-        console.error('Database is not initialized');
-        reject('Database not initialized');
-        return;
-      }
-      db.transaction(tx => {
-        tx.executeSql(
-          // `SELECT * FROM ${tableName}`,
-          isUserMesocycle
-            ? `SELECT * FROM ${tableName} WHERE isDelete = 0 AND id = '${userMesocycleId}'`
-            : `SELECT * FROM ${tableName} WHERE isDelete = 0 AND userMesocycleId = '${userMesocycleId}'`,
-
-          [],
-          (tx, results) => {
-            let data = [];
-            for (let i = 0; i < results.rows.length; i++) {
-              if (results.rows.item(i).id) {
-                data.push(results.rows.item(i));
-              }
-            }
-            resolve(data);
-          },
-          (tx, error) => {
-            console.error('Error fetching data:', error);
-            reject(error);
-          },
-        );
-      });
-    } catch (error) {
-      console.error('Unexpected error:', error);
-      reject(error);
-    }
-  });
-};
-export const getDataNotDeleteForSyncMesocycle = (
-  tableName,
-  isUserMesocycle,
-  userMesocycleId,
-) => {
-  return new Promise((resolve, reject) => {
-    try {
-      db.transaction(tx => {
-        tx.executeSql(
-          isUserMesocycle
-            ? `SELECT * FROM ${tableName} WHERE isDelete = 1 AND id = '${userMesocycleId}'`
-            : `SELECT * FROM ${tableName} WHERE isDelete = 1 AND userMesocycleId = '${userMesocycleId}'`,
-          [],
-          (tx, results) => {
-            let data = [];
-            for (let i = 0; i < results.rows.length; i++) {
-              const item = results.rows.item(i);
-              const {isSaveDB, isDelete, nameTemplate, indexInWeek, ...rest} =
-                item;
-              data.push(rest); // Push each row into an array
-            }
-            resolve(data); // Resolve the promise with the data
-          },
-          (tx, error) => {
-            console.log(
-              'Error fetching data from SQLite  getDataNotUpdate: ',
-              error,
-            );
-            reject(error); // Reject the promise in case of an error
-          },
-        );
-      });
-    } catch (error) {
-      reject(error); // Reject the promise in case of an exception
-    }
-  });
-};
-export const getDataNotDelete = tableName => {
-  return new Promise((resolve, reject) => {
-    try {
-      db.transaction(tx => {
-        tx.executeSql(
-          `SELECT * FROM ${tableName} WHERE isSaveDB = 0 AND isDelete = 1`,
-          [],
-          (tx, results) => {
-            let data = [];
-            for (let i = 0; i < results.rows.length; i++) {
-              const item = results.rows.item(i);
-              const {isSaveDB, isDelete, nameTemplate, indexInWeek, ...rest} =
-                item;
-              data.push(rest); // Push each row into an array
-            }
-            resolve(data); // Resolve the promise with the data
-          },
-          (tx, error) => {
-            console.log(
-              'Error fetching data from SQLite  getDataNotUpdate: ',
-              error,
-            );
-            reject(error); // Reject the promise in case of an error
-          },
-        );
-      });
-    } catch (error) {
-      reject(error); // Reject the promise in case of an exception
-    }
-  });
-};
-export const updateDataNotUpdated = data => {
-  return new Promise((resolve, reject) => {
-    try {
-      const largerData = Math.ceil(
-        data.reduce((max, current) => {
-          return current.data.length > max.data.length ? current : max;
-        }).data.length / 100,
-      );
-      NetInfo.fetch().then(async () => {
-        [...Array(largerData).keys()].forEach(async item => {
-          const truncatedData = data
-            .map(table => {
-              const slicedData = table.data.slice(item * 100, (item + 1) * 100); // Get only the first 100 items
-              // Check if the sliced data is empty
-              if (slicedData.length === 0) {
-                return null; // Or you can choose to skip processing this table
-              }
-              return {
-                ...table,
-                data: slicedData,
-              };
-            })
-            .filter(item => item !== null);
-
-          const res = await UPDATE_ALL_DATA(truncatedData);
-
-          if (res.isSuccess) {
-            if (res.data.upserted_data.length > 0) {
-              const groupByTable = groupBy(res.data.upserted_data, 'table');
-
-              Object.keys(groupByTable).forEach(async tableName => {
-                if (groupByTable[tableName].length > 0) {
-                  await updateDatasdb(
-                    tableName,
-                    'isSaveDB = ? WHERE id = ?',
-                    groupByTable[tableName].map(item => [1, `${item.id}`]),
-                  );
-                }
-              });
-              resolve(res.isSuccess);
-            } else {
-              resolve(true);
-            }
-          } else {
-            if (res?.error?.message === txtErrorConnection) {
-              getAllDataNotUpdate();
-            } else {
-              if (res.error?.message !== txtErrorConnection) {
-                debugger;
-                Sentry.captureException(
-                  new Error(
-                    'MyFunction Mesocycle failed: ' + res.error.message,
-                  ),
-                );
-              }
-            }
-          }
-        });
-      });
-    } catch (error) {
-      console.error('Error in getAllDataNotUpdate:', error);
-      if (error?.message !== txtErrorConnection) {
-        debugger;
-        Sentry.captureException(
-          new Error('MyFunction Mesocycle failed: ' + error?.message),
-        );
-      }
-      reject(error);
-    }
-  });
-};
-export const getAllDataNotUpdateMesocycle = async () => {
-  return new Promise(async (resolve, reject) => {
-    const userMesocycle = store.getState().userMesocycle.value; // Access the Redux store directly
-    let data = [];
-    const dataMesocycles = await getDataNotUpdateForSyncMesocycle(
-      table.userMesocycle,
-      true,
-      userMesocycle?.id,
-    );
-    if (dataMesocycles?.length > 0) {
-      data.push({
-        tableName: table.userMesocycle,
-        data: dataMesocycles,
-      });
-    }
-    const dataMesocycleDays = await getDataNotUpdateForSyncMesocycle(
-      table.userMesocycleDays,
-      false,
-      userMesocycle?.id,
-    );
-    if (dataMesocycleDays?.length > 0) {
-      data.push({
-        tableName: table.userMesocycleDays,
-        data: dataMesocycleDays,
-      });
-    }
-    const dataMesocycleExercises = await getDataNotUpdateForSyncMesocycle(
-      table.userMesocycleExercises,
-      false,
-      userMesocycle?.id,
-    );
-    if (dataMesocycleExercises?.length > 0) {
-      data.push({
-        tableName: table.userMesocycleExercises,
-        data: dataMesocycleExercises,
-      });
-    }
-    const dataUserSetHistoryLogs = await getDataNotUpdateForSyncMesocycle(
-      table.userSetHistoryLogs,
-      false,
-      userMesocycle?.id,
-    );
-    if (dataUserSetHistoryLogs?.length > 0) {
-      data.push({
-        tableName: table.userSetHistoryLogs,
-        data: dataUserSetHistoryLogs,
-      });
-    }
-
-    if (data.length > 0) {
-      const res = await updateDataNotUpdated(data);
-      resolve(res);
-    } else {
-      resolve(true);
-    }
-  });
-};
-export const getAllDataNotUpdate = async () => {
-  return new Promise(async (resolve, reject) => {
-    let data = [];
-    const dataMesocycles = await getDataNotUpdate(table.userMesocycle, true);
-    if (dataMesocycles?.length > 0) {
-      data.push({
-        tableName: table.userMesocycle,
-        data: dataMesocycles,
-      });
-    }
-    const dataMesocycleDays = await getDataNotUpdate(
-      table.userMesocycleDays,
-      true,
-    );
-    if (dataMesocycleDays?.length > 0) {
-      data.push({
-        tableName: table.userMesocycleDays,
-        data: dataMesocycleDays,
-      });
-    }
-    const dataMesocycleExercises = await getDataNotUpdate(
-      table.userMesocycleExercises,
-      true,
-    );
-    if (dataMesocycleExercises?.length > 0) {
-      data.push({
-        tableName: table.userMesocycleExercises,
-        data: dataMesocycleExercises,
-      });
-    }
-    const dataUserSetHistoryLogs = await getDataNotUpdate(
-      table.userSetHistoryLogs,
-      true,
-    );
-    if (dataUserSetHistoryLogs?.length > 0) {
-      data.push({
-        tableName: table.userSetHistoryLogs,
-        data: dataUserSetHistoryLogs,
-      });
-    }
-    const dataWeeklyCheckin = await getDataNotUpdate(
-      table.weekly_checkin,
-      false,
-    );
-    if (dataWeeklyCheckin?.length > 0) {
-      data.push({
-        tableName: table.weekly_checkin,
-        data: dataWeeklyCheckin,
-      });
-    }
-
-    if (data.length > 0) {
-      const res = await updateDataNotUpdated(data);
-      resolve(res);
-    } else {
-      resolve(true);
-    }
-  });
-};
-export const getAllDataNotDelete = async () => {
-  return new Promise(async (resolve, reject) => {
-    let data = [];
-    const dataMesocycles = await getDataNotDelete(table.userMesocycle);
-    if (dataMesocycles.length > 0) {
-      data.push({
-        tableName: table.userMesocycle,
-        data: dataMesocycles?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-    const dataMesocycleDays = await getDataNotDelete(table.userMesocycleDays);
-    if (dataMesocycleDays.length > 0) {
-      data.push({
-        tableName: table.userMesocycleDays,
-        data: dataMesocycleDays?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-    const dataMesocycleExercises = await getDataNotDelete(
-      table.userMesocycleExercises,
-    );
-
-    if (dataMesocycleExercises.length > 0) {
-      data.push({
-        tableName: table.userMesocycleExercises,
-        data: dataMesocycleExercises?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-    const dataUserSetHistoryLogs = await getDataNotDelete(
-      table.userSetHistoryLogs,
-    );
-    if (dataUserSetHistoryLogs.length > 0) {
-      data.push({
-        tableName: table.userSetHistoryLogs,
-        data: dataUserSetHistoryLogs?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-    if (data.length > 0) {
-      NetInfo.fetch().then(async () => {
-        const res = await DELETE_ALL_DATA(data);
-        if (res.isSuccess) {
-          if (res.data.deleted_data.length > 0) {
-            const groupByTable = groupBy(res.data.deleted_data, 'table');
-
-            Object.keys(groupByTable).forEach(async tableName => {
-              await deleteDatadb(
-                tableName,
-                groupByTable[tableName].map(item => `${item.id}`),
-              );
-            });
-            resolve(res.isSuccess);
-          } else {
-            resolve(true);
-          }
-        } else {
-          if (res?.error?.message === txtErrorConnection) {
-            getAllDataNotDelete();
-          } else {
-            if (res?.error?.message !== txtErrorConnection) {
-              debugger;
-              Sentry.captureException(
-                new Error('MyFunction Mesocycle failed: ' + res.error.message),
-              );
-            }
-            reject(error);
-          }
-        }
-      });
-    } else {
-      resolve(true);
-    }
-  });
-};
-export const getAllDataNotDeleteMesocycle = async () => {
-  return new Promise(async (resolve, reject) => {
-    const userMesocycle = store.getState().userMesocycle.value; // Access the Redux store directly
-    let data = [];
-    const dataMesocycles = await getDataNotDeleteForSyncMesocycle(
-      table.userMesocycle,
-      true,
-      userMesocycle?.id,
-    );
-    if (dataMesocycles.length > 0) {
-      data.push({
-        tableName: table.userMesocycle,
-        data: dataMesocycles?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-
-    const dataMesocycleDays = await getDataNotDeleteForSyncMesocycle(
-      table.userMesocycleDays,
-      false,
-      userMesocycle?.id,
-    );
-    if (dataMesocycleDays.length > 0) {
-      data.push({
-        tableName: table.userMesocycleDays,
-        data: dataMesocycleDays?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-    const dataMesocycleExercises = await getDataNotDeleteForSyncMesocycle(
-      table.userMesocycleExercises,
-      false,
-      userMesocycle?.id,
-    );
-    if (dataMesocycleExercises.length > 0) {
-      data.push({
-        tableName: table.userMesocycleExercises,
-        data: dataMesocycleExercises?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-    const dataUserSetHistoryLogs = await getDataNotDeleteForSyncMesocycle(
-      table.userSetHistoryLogs,
-      false,
-      userMesocycle?.id,
-    );
-    if (dataUserSetHistoryLogs.length > 0) {
-      data.push({
-        tableName: table.userSetHistoryLogs,
-        data: dataUserSetHistoryLogs?.map(item => ({
-          id: item.id,
-        })),
-      });
-    }
-    if (data.length > 0) {
-      NetInfo.fetch().then(async () => {
-        const res = await DELETE_ALL_DATA(data);
-        if (res.isSuccess) {
-          if (res.data.deleted_data.length > 0) {
-            const groupByTable = groupBy(res.data.deleted_data, 'table');
-
-            Object.keys(groupByTable).forEach(async tableName => {
-              await deleteDatadb(
-                tableName,
-                groupByTable[tableName].map(item => `${item.id}`),
-              );
-            });
-            resolve(res.isSuccess);
-          } else {
-            resolve(true);
-          }
-        } else {
-          if (res?.error?.message === txtErrorConnection) {
-            getAllDataNotDelete();
-          } else {
-            if (res?.error?.message !== txtErrorConnection) {
-              debugger;
-              Sentry.captureException(
-                new Error('MyFunction Mesocycle failed: ' + res.error.message),
-              );
-            }
-            reject(error);
-          }
-        }
-      });
-    } else {
-      resolve(true);
-    }
-  });
-};
-export const syncAllData = async () => {
-  return new Promise(async (resolve, reject) => {
-    let flag = false;
-    flag = await syncMesocycleDelete(reject);
-    flag = await syncMesocycleDeleteMesocycle(reject);
-    flag = await syncMesocycleNotUpdate(reject);
-    flag = await syncMesocycleNotUpdateMesocycle(reject);
-    flag = await syncUserSetting(null, null, reject);
-    flag = await syncCardioHistoryLog(reject);
-    flag = await syncOnboardingDiet(null, reject);
-    flag = await syncFavFoodDB(reject);
-    flag = await syncCustomFoodDB(reject);
-    flag = await syncCombosDB(reject);
-    flag = await saveDietDB(null, null, reject);
-    flag = await saveEndOtherOnboardingDiet(reject);
-    flag = await saveCustomExercises(reject);
-    resolve(flag === true);
   });
 };
 function download(fromUrl: string, toFile: string) {

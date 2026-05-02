@@ -10,20 +10,18 @@ import { deleteCardioHistory } from '~/store/userCardioHistoryLogs/userCardioHis
 import { updateCurrentSets } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
 import { deleteWeeklyChekin } from '~/store/weeklyChekin/weeklyChekinSlice';
 import { deletedataVersion } from '~/store/dataVersion/dataVersionSlice';
-import { removeCustomFavFood } from '~/store/customFoodTemp/customFoodTempSlice';
 import {
   changeProfileData,
   deleteInfoUser,
-  userModel,
+  logout,
 } from '~/store/user/userSlice';
-import { addAndUpdateUserMesocycle } from '~/store/userMesocycle/userMesocycleSlice';
+import { update as addAndUpdateUserMesocycle } from '~/store/userMesocycle/userMesocycleSlice';
 import { updateCurrentUserMesocycleDays } from '~/store/userMesocycleDays/userMesocycleDaysSlice';
 import { updateCurrentUserMesocycleExercises } from '~/store/userMesocycleExercises/userMesocycleExercisesSlice';
 import { deleteOnboardingDiet } from '~/store/onboardingDiet/onboardingDietSlice';
-import { deleteDiet } from '~/store/diet/dietSlice';
 import { removeCombotAgo } from '~/store/combo/comboSlice';
 import { deleteFavFood } from '~/store/favFood/favFoodSlice';
-import { emptyAllTables, syncAllData } from '~/services/sqllite/db';
+import { emptyAllTables } from '~/services/sqllite/db';
 import {
   setCardioHistoryVer,
   setWeeklyChekinVer,
@@ -40,15 +38,15 @@ import {
   setRestDataVer,
 } from '~/store/dataUserVersion/dataUserVersionSlice';
 import { setAlertMsg } from '~/store/alertToast/alertSlice';
-import NetInfo, { useNetInfo } from '@react-native-community/netinfo';
+import NetInfo from '@react-native-community/netinfo';
 import { setUserMesocycleDarft } from '~/store/userMesocycleDraft/userMesocycleDraftSlice';
-import { saveChangeProfile } from '~/functions/saveDataOther';
+import { syncManager } from '~/middleware/syncMiddleware';
+import { Alert } from 'react-native';
 
 const schema = yup.object().shape({
   Height: yup.string().matches(/^\d+(\.\d)?\d*$/, 'Must be only digits'),
 });
 export const useProfile = () => {
-  const { isConnected, isInternetReachable } = useNetInfo();
   const dispatch = useDispatch();
   const [edit, sEdit] = useState(false);
   const [logoutM, setLogoutM] = useState(false);
@@ -69,53 +67,120 @@ export const useProfile = () => {
   const isFirstLoaded = useRef(false);
 
   const logOut = useCallback(async () => {
-    await emptyAllTables();
-    await store.dispatch(signOutAction());
-    dispatch(deleteInfoUser());
-    dispatch(deleteCardioHistory());
-    dispatch(deleteWeeklyChekin());
-    dispatch(deletedataVersion());
-    dispatch(removeCustomFavFood());
-    dispatch(addAndUpdateUserMesocycle(null));
-    dispatch(updateCurrentUserMesocycleDays([]));
-    dispatch(updateCurrentUserMesocycleExercises([]));
-    dispatch(updateCurrentSets([]));
-    dispatch(deleteOnboardingDiet());
-    dispatch(deleteDiet());
-    dispatch(removeCombotAgo());
-    dispatch(deleteFavFood());
-    dispatch(setCardioHistoryVer(false));
-    dispatch(setWeeklyChekinVer(false));
-    dispatch(setOnboardingDietVer(false));
-    dispatch(setUserFavFoodVer(false));
-    dispatch(setUserCustomFoodVer(false));
-    dispatch(setUserComboVer(false));
-    dispatch(setUserMesocycleVer(false));
-    dispatch(setUserMesocycleDaysVer(false));
-    dispatch(setUserMesocycleExercisesVer(false));
-    dispatch(setUserSetHistoryLogsVer(false));
-    dispatch(setUserSettingsVer(false));
-    dispatch(setUserCustomExercisesVer(false));
-    dispatch(setUserMesocycleDarft(null));
-    dispatch(setRestDataVer());
-    // saveUserMesocycleAllDB();
-    persistor
-      .purge()
-      .then(() => {
-        console.log('Purge complete');
-        // Any other actions after purge
-      })
-      .catch(error => {
-        console.error('Purge failed: ', error);
-      });
-    setLogoutM(false);
+    try {
+      // 1️⃣ چک کردن وضعیت صف
+      const queueStatus = syncManager.getQueueStatus();
 
-    setTimeout(() => {
-      navigate('AuthStack', {
-        screen: 'LoginScreen',
-      });
-    }, 300);
-  }, [dispatch]);
+      if (queueStatus.total > 0) {
+        console.log('⚠️ Pending syncs detected:', queueStatus.total, 'items');
+
+        // نمایش پیام به کاربر
+        setAlertMsg({
+          aType: 'info',
+          txtResultSave: `${queueStatus.total} changes are being uploaded. Please wait...`,
+        });
+
+        // 2️⃣ منتظر موندن برای sync
+        console.log('⏳ Waiting for sync to complete...');
+        const syncResult = await syncManager.waitForSync(60000); // 60 ثانیه timeout
+
+        if (syncResult.success) {
+          console.log('✅ All data synced successfully!');
+          setAlertMsg({
+            aType: 'success',
+            txtResultSave: `${syncResult.synced} changes saved successfully`,
+          });
+        } else if (syncResult.timeout) {
+          console.warn('⏱️ Sync timeout');
+          setAlertMsg({
+            aType: syncResult.synced ? 'success' : 'error',
+            txtResultSave: syncResult.synced
+              ? `${syncResult.synced} changes saved successfully`
+              : `No changes were saved.`,
+          });
+          return;
+        }
+      }
+
+      await performLogout();
+    } catch (error) {
+      console.error('❌ Logout error:', error);
+
+      if (error.error === 'offline') {
+        setAlertMsg({
+          aType: 'error',
+          txtResultSave:
+            ' Device is offline. Your changes will be saved when you go online.',
+        });
+      } else {
+        setAlertMsg({
+          aType: 'error',
+          txtResultSave: 'An error occurred during logout. Please try again.',
+        });
+      }
+    }
+  }, []);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
+  // تابع اصلی logout
+  const performLogout = async () => {
+    try {
+      if (!checkNetwork()) return;
+      console.log('🚪 Performing logout...');
+
+      // پاک کردن SQLite
+      await emptyAllTables();
+
+      // پاک کردن Redux
+      await store.dispatch(signOutAction());
+
+      // پاک کردن persisted state
+      await persistor.purge();
+
+      // پاک کردن صف sync
+      await syncManager.clearQueue();
+
+      setLogoutM(false);
+
+      console.log('✅ Logout completed');
+
+      setTimeout(() => {
+        navigate('AuthStack', {
+          screen: 'LoginScreen',
+        });
+      }, 300);
+    } catch (error) {
+      console.error('❌ Logout failed:', error);
+    }
+  };
+
+  // const logOut = useCallback(async () => {
+  //   await emptyAllTables();
+  //   await store.dispatch(signOutAction());
+
+  //   await persistor.purge();
+  //   setLogoutM(false);
+
+  //   setTimeout(() => {
+  //     navigate('AuthStack', {
+  //       screen: 'LoginScreen',
+  //     });
+  //   }, 300);
+  // }, []);
 
   const cancelSave = useCallback(() => {
     setMuUnit(userSetting?.mu || '0');
@@ -146,6 +211,7 @@ export const useProfile = () => {
 
   const SaveSettings = useCallback(
     async (formData: { Height: string }) => {
+      if (!checkNetwork()) return;
       const Answer = {
         mu: '0',
         heightTall: '',
@@ -165,20 +231,10 @@ export const useProfile = () => {
           txtResultSave: 'Your settings have been saved successfully!',
         }),
       );
-      if (isConnected && isInternetReachable) {
-        saveChangeProfile(Answer as userModel, userSetting?.userId);
-      }
       setBtnLoading(false);
       sEdit(false);
     },
-    [
-      dispatch,
-      isConnected,
-      isInternetReachable,
-      muUnit,
-      sexIn,
-      userSetting?.userId,
-    ],
+    [dispatch, muUnit, sexIn, userSetting?.userId],
   );
   const reoundNumber = useCallback((num: any) => {
     return num.toFixed(2).split('.')[1] === '00'
@@ -251,10 +307,66 @@ export const useProfile = () => {
     [getValues, reoundNumber, setValue],
   );
   const backUp = useCallback(async () => {
+    try {
+      if (!checkNetwork()) return;
+      const queueStatus = syncManager.getQueueStatus();
+
+      if (queueStatus.total > 0) {
+        console.log('⚠️ Pending syncs detected:', queueStatus.total, 'items');
+        setAlertMsg({
+          aType: 'info',
+          txtResultSave: `${queueStatus.total} changes are being uploaded. Please wait...`,
+        });
+
+        // 2️⃣ منتظر موندن برای sync
+        console.log('⏳ Waiting for sync to complete...');
+        const syncResult = await syncManager.waitForSync(60000); // 60 ثانیه timeout
+
+        if (syncResult.success) {
+          console.log('✅ All data synced successfully!');
+          setAlertMsg({
+            aType: 'success',
+            txtResultSave: `changes saved successfully`,
+          });
+        } else if (syncResult.timeout) {
+          console.warn('⏱️ Sync timeout');
+          dispatch(
+            setAlertMsg({
+              aType: syncResult.synced ? 'success' : 'error',
+              txtResultSave: syncResult.synced
+                ? `changes saved successfully`
+                : `'No changes were saved.'`,
+            }),
+          );
+          return; // توقف logout
+        }
+      } else {
+        setAlertMsg({
+          aType: 'success',
+          txtResultSave: 'changes saved successfully',
+        });
+      }
+    } catch (error) {
+      console.error('❌ Logout error:', error);
+
+      if (error.error === 'offline') {
+        setAlertMsg({
+          aType: 'error',
+          txtResultSave:
+            ' Device is offline. Your changes will be saved when you go online.',
+        });
+      } else {
+        setAlertMsg({
+          aType: 'error',
+          txtResultSave: 'An error occurred during logout. Please try again.',
+        });
+      }
+    }
+  }, [dispatch, checkNetwork]);
+  const backUp1 = useCallback(async () => {
     NetInfo.fetch().then(async state => {
       if (state.isConnected) {
-        const res = await syncAllData();
-        // const res = await saveUserMesocycleAllDB();
+        // const res = await syncAllData();
 
         if (res) {
           dispatch(
@@ -282,6 +394,7 @@ export const useProfile = () => {
     });
   }, [dispatch]);
   const deleteAccountOnPress = useCallback(async () => {
+    if (!checkNetwork()) return;
     setDeleteAccount(false);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { AllowGoogleFit, AllowHealthKit, coacheId, coacheEmail, ...rest } =
@@ -294,7 +407,7 @@ export const useProfile = () => {
     await store.dispatch(setUserDataAction(newUser)).then(res => {
       logOut();
     });
-  }, [logOut, userSetting]);
+  }, [logOut, userSetting, checkNetwork]);
   return {
     edit,
     logoutM,

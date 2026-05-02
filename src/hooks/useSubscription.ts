@@ -25,10 +25,8 @@ export const useSubscription = (): UseSubscriptionReturn => {
 
   const checkSubscription = async () => {
     try {
-      debugger;
       setLoading(true);
       const status = await SubscriptionService.checkStatus(userId);
-      debugger;
       setHasAccess(status.hasAccess);
       setIsTrialActive(status.isTrialActive);
       setTrialDaysLeft(status.trialDaysLeft);

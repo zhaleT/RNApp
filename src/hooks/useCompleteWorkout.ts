@@ -1,5 +1,5 @@
 import {
-  addAndUpdateUserMesocycle,
+  update as addAndUpdateUserMesocycle,
   userMesocycleModel,
 } from '~/store/userMesocycle/userMesocycleSlice';
 import {
@@ -17,177 +17,46 @@ import {
   userSetHistoryLogsModel,
 } from '~/store/userSetHistoryLogs/userSetHistoryLogsSlice';
 import * as Sentry from '@sentry/react-native';
-import NetInfo from '@react-native-community/netinfo';
-import { updateEndTimeUserMesocycleExercisesAction } from '~/store/userMesocycleExercises/action';
 import { groupBy } from '~/functions';
 import { itemPump, itemSoreness, txtErrorConnection } from '~/constants';
 import { userCustomExerciseModel } from '~/store/userCustomExercise/userCustomExerciseSlice';
 import uuid from 'react-native-uuid';
-import { updateJsonSetsUserMesocycleDayAction } from '~/store/userMesocycleDays/action';
-import {
-  insertDataUserSetHistoryLogs,
-  updateDatadb,
-  updateDatasdb,
-} from '~/services/sqllite/db';
-import { UPDATE_DATA_ID } from '~/services/supabase/getSetData';
 import { table } from '~/services/supabase/tableName';
-import {
-  syncAddUserSetHistoryLogs,
-  syncUserMesocycle,
-  syncUserMesocycleDay,
-} from '~/functions/saveDataMesocycle';
+import syncDB from '~/middleware/syncDB';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
-const syncUserMesocycleExercise = async (input: any, id: string) => {
-  const res = await UPDATE_DATA_ID(table.userMesocycleExercises, input, id);
-  if (res.isSuccess) {
-    await updateDatadb(
-      table.userMesocycleExercises,
-      'isSaveDB = ? WHERE id = ?',
-      [1, `${id}`],
-    );
-  }
-  return res;
-};
-
-const updateUserMesocycleDaycCompleteWorkout = async (
-  mesocycleDayCurrentId: string,
-  endTime: number,
-) => {
-  await updateDatadb(
-    table.userMesocycleDays,
-    'endTime = ? , isSaveDB = ? WHERE id = ?',
-    [endTime, 0, mesocycleDayCurrentId],
-  );
-  NetInfo.fetch().then(state => {
-    if (state.isConnected && state.isInternetReachable) {
-      syncUserMesocycleDay({ endTime: endTime }, mesocycleDayCurrentId);
-    }
-  });
-};
 const updateUserMesocycleExercisesCompleteWorkout = async (
   relevantExercises: userMesocycleExercisesModel[],
   userMesocycleDayId: string,
 ) => {
-  await updateDatasdb(
-    table.userMesocycleExercises,
-    'endTime = ? , isSaveDB = ? WHERE id = ?',
-    relevantExercises.map(item => [
-      item.endTime ?? Date.now().toString(),
-      0,
-      item.id,
-    ]),
-  );
-
-  NetInfo.fetch().then(state => {
-    if (state.isConnected && state.isInternetReachable) {
-      updateEndTimeUserMesocycleExercisesAction(userMesocycleDayId);
-    }
-  });
-};
-const updateUserMesocycleCompleteWorkout = async (
-  startWeek: number,
-  endTime: number | null,
-  start: boolean,
-  mesocycleId: string,
-) => {
-  await updateDatadb(
-    table.userMesocycle,
-    'startWeek = ?, endTime = ?, isSaveDB = ?, start = ? WHERE id = ?',
-    [startWeek, endTime, 0, start, mesocycleId],
-  );
-  NetInfo.fetch().then(state => {
-    if (state.isConnected && state.isInternetReachable) {
-      syncUserMesocycle(
-        {
-          startWeek: startWeek,
-          endTime: endTime,
-          start: start,
-        },
-        mesocycleId,
-      );
-    }
-  });
-};
-const updateIsGenerateSetsUserMesocycleEx = async (
-  userMesocycleExercise: string,
-) => {
-  await updateDatadb(
-    table.userMesocycle,
-    'isGenerateSets = ?, isSaveDB = ? WHERE id = ?',
-    [1, 0, userMesocycleExercise],
-  );
-  NetInfo.fetch().then(state => {
-    if (state.isConnected && state.isInternetReachable) {
-      syncUserMesocycleExercise(
-        {
-          isGenerateSets: true,
-        },
-        userMesocycleExercise,
-      );
-    }
-  });
-};
-
-export const updateUserMesocycleExercises = async (
-  userMesocycleExerciseIds: string[],
-) => {
-  await updateDatasdb(
-    table.userMesocycleExercises,
-    'isGenerateSets = ?, isSaveDB = ? WHERE id = ?',
-    userMesocycleExerciseIds.map(item => [1, 0, item]),
-  );
-  NetInfo.fetch().then(state => {
-    if (state.isConnected && state.isInternetReachable) {
-      userMesocycleExerciseIds.forEach(item => {
-        syncUserMesocycleExercise(
-          {
-            isGenerateSets: true,
-          },
-          item,
-        );
-      });
-    }
-  });
+  syncDB
+    .batchUpsert(
+      table.userMesocycleExercises,
+      relevantExercises.map(item => ({
+        ...item,
+        endTime: item.endTime ?? Date.now().toString(),
+      })),
+    )
+    .then(() => console.log('✅ Upserted in background'));
 };
 export const addSetsCompleteWorkout = async (
   sets: userSetHistoryLogsModel[],
-  userId: string,
 ) => {
-  await insertDataUserSetHistoryLogs(sets, 0);
-  NetInfo.fetch().then(state => {
-    if (state.isConnected && state.isInternetReachable) {
-      syncAddUserSetHistoryLogs(sets, userId);
-    }
-  });
+  await syncDB.batchUpsert(table.userSetHistoryLogs, sets);
 };
-const syncUserMesocycleDayDb = async (resJsonSets: userMesocycleDayModel[]) => {
-  const res = await updateJsonSetsUserMesocycleDayAction(
-    resJsonSets?.map(item => {
-      return { jsonSets: item.jsonSets, id: item.id };
-    }),
-  );
-  if (res.isSuccess) {
-    await updateDatasdb(
+const syncUserMesocycleDayDb = (resJsonSets: userMesocycleDayModel[]) => {
+  syncDB
+    .batchUpsert(
       table.userMesocycleDays,
-      'isSaveDB = ? WHERE id = ?',
-      resJsonSets?.map(item => [1, item.id]),
-    );
-  }
+      resJsonSets?.map(item => {
+        return { ...item, jsonSets: item.jsonSets };
+      }),
+    )
+    .then(() => console.log('✅ Deleted in background'))
+    .catch(err => console.error('❌ Delete failed:', err));
 };
-export const updateJsonSetsCompleteWorkout = async (
-  resJsonSets: userMesocycleDayModel[],
-) => {
-  await updateDatasdb(
-    table.userMesocycleDays,
-    'jsonSets = ? , isSaveDB = ? WHERE id = ?',
-    resJsonSets?.map(item => [item.jsonSets, 0, item.id]),
-  );
-  NetInfo.fetch().then(state => {
-    if (state.isConnected && state.isInternetReachable) {
-      syncUserMesocycleDayDb(resJsonSets);
-    }
-  });
-};
+
 export const completeWorkout = (
   dispatch: any,
   userMesocycle: userMesocycleModel,
@@ -201,6 +70,21 @@ export const completeWorkout = (
   exerciseAll: any,
 ) => {
   try {
+    const checkNetwork = (
+      message = 'No internet connection!\nPlease try again when online.',
+    ) => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    };
+    if (!checkNetwork()) return;
     let sets: userSetHistoryLogsModel[] = [];
     const activeUserMesocycle = userMesocycle;
     const mesocycleDayCurrent = userMesocycleDays.find(
@@ -210,10 +94,7 @@ export const completeWorkout = (
     let endTime = Date.now();
     const newItemDay = { ...mesocycleDayCurrent, isSaveDB, endTime };
     dispatch(updateUserMesocycleDay(newItemDay));
-    updateUserMesocycleDaycCompleteWorkout(
-      mesocycleDayCurrent?.id || '',
-      newItemDay.endTime,
-    );
+    syncDB.update(table.userMesocycleDays, newItemDay).then(() => {});
     const relevantExercises = userMesocycleExercises.filter(
       p => p.userMesocycleDayId === userMesocycleDayId && !p.isDelete,
     );
@@ -223,7 +104,6 @@ export const completeWorkout = (
       userMesocycleDayId,
     );
 
-    ///روزهای که هنوز ورزش های آنها تمام نشده اند در هفته جاری
     const userMesocycleDaysSameWeek = userMesocycleDays.find(
       p =>
         p.id !== userMesocycleDayId &&
@@ -232,7 +112,6 @@ export const completeWorkout = (
         p.userMesocycleId === exercise.userMesocycleId &&
         !p.isDelete,
     );
-    //اگر تمام روزها در هفته جاری پایان خورده باشند
     if (!userMesocycleDaysSameWeek) {
       const startWeek =
         exercise.week < activeUserMesocycle?.weekReload
@@ -245,16 +124,16 @@ export const completeWorkout = (
         ...activeUserMesocycle,
         startWeek,
         endTime: newEndTime,
-        isSaveDB,
-        start,
+        start: 1,
       };
       dispatch(addAndUpdateUserMesocycle(newMesocycle));
-      updateUserMesocycleCompleteWorkout(
-        startWeek,
-        newEndTime,
-        start,
-        newMesocycle.id,
-      );
+      syncDB.update(table.userMesocycle, newMesocycle).then(() => {});
+      // updateUserMesocycleCompleteWorkout(
+      //   startWeek,
+      //   newEndTime,
+      //   start,
+      //   newMesocycle.id,
+      // );
     }
     ///تمام روز ها پایان خورده اند
     const isDone = !userMesocycleDays.find(
@@ -265,7 +144,6 @@ export const completeWorkout = (
     );
 
     if (exercise.week <= activeUserMesocycle?.weekReload) {
-      /// دریافت تمام ورزش های که در روز جاری هستند
       const mesocycleExercises = userMesocycleExercises.filter(
         p =>
           p.userMesocycleId === activeUserMesocycle?.id &&
@@ -294,7 +172,6 @@ export const completeWorkout = (
               p.group === element.group &&
               p.userMesocycleDayId !== element.userMesocycleDayId,
           ).length === 0;
-        /// انها خالی نیستندsorenessدربافت تمام ورزش های که از همین گروه هستند و در روز جاری هستند و
         const elementSoreness = mesocycleExercises
           .filter(p => p.group === element.group)
           .find(p => p.soreness && p.soreness !== '');
@@ -384,12 +261,23 @@ export const completeWorkout = (
 
       if (sets.length > 0) {
         dispatch(addSetHistory(sets));
-        addSetsCompleteWorkout(sets, userId);
+
+        addSetsCompleteWorkout(sets);
         const exIds = sets.map(p => {
           return p.userMesocycleExercisesId;
         });
         dispatch(updateIsGenerateSetsUserMesocycleExercises(exIds));
-        updateUserMesocycleExercises(exIds);
+        syncDB
+          .batchUpdate(
+            table.userMesocycleExercises,
+            userMesocycleExercises
+              .filter(p => exIds.includes(p.id))
+              .map(element => {
+                return { ...element, isGenerateSets: true };
+              }),
+          )
+          .then(() => {});
+
         const resJsonSets = calculationJsonSets(
           exercise,
           sets,
@@ -400,13 +288,10 @@ export const completeWorkout = (
 
         if (Array.isArray(resJsonSets)) {
           dispatch(updateUserMesocycleDays(resJsonSets));
-          updateJsonSetsCompleteWorkout(resJsonSets);
+          syncUserMesocycleDayDb(resJsonSets);
         }
       }
     }
-    // if (netInfo.isConnected && netInfo.isInternetReachable) {
-    //   syncAllData(); // همگام‌سازی تمام داده‌ها
-    // }
     return isDone && exercise.week === activeUserMesocycle?.weekReload
       ? 'done'
       : 'navigate';
@@ -441,7 +326,6 @@ export const calculationSets = (
   exercisesAll: any[],
   dispatch: any,
 ) => {
-  debugger;
   let itemCountSet: {
     id: string;
     countSet: number;

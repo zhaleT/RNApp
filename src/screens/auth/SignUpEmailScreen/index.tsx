@@ -1,5 +1,5 @@
 import SimpleLineIcons from 'react-native-vector-icons/SimpleLineIcons';
-import React, {useState} from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Text,
   View,
@@ -11,10 +11,10 @@ import {
   StatusBar,
   TouchableOpacity,
 } from 'react-native';
-import {Colors} from '~/style';
-import {FormProvider, useForm} from 'react-hook-form';
+import { Colors } from '~/style';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
+import { yupResolver } from '@hookform/resolvers/yup';
 import {
   LoginImg,
   RegexPass,
@@ -26,14 +26,15 @@ import {
   space_40,
   space_52,
 } from '~/constants';
-import {CustomButton, CustomInput, ImageBackground} from '~/components';
-import {Gstyles} from '~/style/Gstyles';
-import {goBack, navigate} from '~/navigation/Methods';
-import {store} from '~/store';
-import {signUpAction} from '~/store/user/action';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {useDispatch} from 'react-redux';
-import {scale, verticalScale} from '~/utils/styles';
+import { CustomButton, CustomInput, ImageBackground } from '~/components';
+import { Gstyles } from '~/style/Gstyles';
+import { goBack, navigate } from '~/navigation/Methods';
+import { store } from '~/store';
+import { signUpAction } from '~/store/user/action';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { useDispatch } from 'react-redux';
+import { scale, verticalScale } from '~/utils/styles';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const schema = yup.object().shape({
   email: yup.string().email().required('required'),
@@ -52,8 +53,25 @@ function SignUpEmailScreen() {
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState} = methods;
-  const emailRegister = async (formData: {email: any; password: any}) => {
+  const { handleSubmit, register, formState } = methods;
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
+  const emailRegister = async (formData: { email: any; password: any }) => {
+    if (!checkNetwork()) return;
     Keyboard.dismiss();
     setBtnLoading(true);
     try {
@@ -88,7 +106,7 @@ function SignUpEmailScreen() {
           }
           setBtnLoading(false);
         })
-        .catch((e: {message: string}) => {
+        .catch((e: { message: string }) => {
           dispatch(
             setAlertMsg({
               aType: 'danger',
@@ -126,10 +144,11 @@ function SignUpEmailScreen() {
 
             <TouchableOpacity
               style={[Gstyles.arrowBtn, styles.btnBack]}
-              onPress={() => goBack()}>
+              onPress={() => goBack()}
+            >
               <SimpleLineIcons
                 name="arrow-left"
-                style={{fontSize: 18}}
+                style={{ fontSize: 18 }}
                 color={Colors.GRAY_400}
               />
             </TouchableOpacity>
@@ -139,7 +158,7 @@ function SignUpEmailScreen() {
                   {...register('email')}
                   placeholder2="Email"
                   placeholder="Email"
-                  {...{formState}}
+                  {...{ formState }}
                   keyboardType="email-address"
                 />
               </View>
@@ -148,20 +167,21 @@ function SignUpEmailScreen() {
                   {...register('password')}
                   placeholder2="Password"
                   placeholder="Password"
-                  {...{formState}}
+                  {...{ formState }}
                   inputType="password"
                 />
               </View>
               <View
                 style={[
                   styles.textInput,
-                  {marginBottom: verticalScale(space_52)},
-                ]}>
+                  { marginBottom: verticalScale(space_52) },
+                ]}
+              >
                 <CustomInput
                   {...register('confirmpassword')}
                   placeholder2="Confirm Password"
                   placeholder="Confirm Password"
-                  {...{formState}}
+                  {...{ formState }}
                   inputType="password"
                 />
               </View>

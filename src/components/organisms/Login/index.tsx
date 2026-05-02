@@ -1,25 +1,32 @@
-import {StyleSheet, Text, View, TouchableOpacity, Keyboard} from 'react-native';
-import React, {useState} from 'react';
-import {FormProvider, useForm} from 'react-hook-form';
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  Keyboard,
+} from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {CustomInput, CustomButton} from '~/components';
-import {navigate} from '~/navigation/Methods';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {NoConnections} from '~/components';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { CustomInput, CustomButton } from '~/components';
+import { navigate } from '~/navigation/Methods';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { NoConnections } from '~/components';
 import {
   setSessionLoginAction,
   signInAction,
   getUserAction,
   setUserDataAction,
 } from '~/store/user/action';
-import {store} from '~/store';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {useDispatch} from 'react-redux';
-import {Gstyles} from '~/style/Gstyles';
-import {space_16, space_20, space_28, space_52} from '~/constants';
-import {scale, verticalScale} from '~/utils/styles';
+import { store } from '~/store';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { useDispatch } from 'react-redux';
+import { Gstyles } from '~/style/Gstyles';
+import { space_16, space_20, space_28, space_52 } from '~/constants';
+import { scale, verticalScale } from '~/utils/styles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const schema = yup.object().shape({
   email: yup.string().email().required('required'),
@@ -35,10 +42,25 @@ export default function Login() {
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState} = methods;
-
+  const { handleSubmit, register, formState } = methods;
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
   const emailAuthentication = React.useCallback(
-    async (formData: {email: any; password: any}) => {
+    async (formData: { email: any; password: any }) => {
+      if (!checkNetwork()) return;
       if (!(netInfo.isConnected && netInfo.isInternetReachable)) {
         setOfflineStatus(true);
       } else {
@@ -71,7 +93,7 @@ export default function Login() {
               }
               setBtnLoading(false);
             })
-            .catch((e: {message: string}) => {
+            .catch((e: { message: string }) => {
               dispatch(
                 setAlertMsg({
                   aType: 'danger',
@@ -93,6 +115,7 @@ export default function Login() {
     accessToken: string | null,
     refreshToken: string,
   ) => {
+    if (!checkNetwork()) return;
     await store
       .dispatch(
         setSessionLoginAction({
@@ -105,6 +128,7 @@ export default function Login() {
       });
   };
   const getUser = async (user: any) => {
+    if (!checkNetwork()) return;
     const userId: string = user?.id;
     saveUserIdToAsyncStorage(userId);
     await store.dispatch(getUserAction(userId)).then(res => {
@@ -121,6 +145,7 @@ export default function Login() {
     }
   };
   const createUser = async (user: any) => {
+    if (!checkNetwork()) return;
     const newUser = {
       userId: user.id,
       fillQuestion: false,
@@ -153,7 +178,7 @@ export default function Login() {
             {...register('email')}
             placeholder2="Email"
             placeholder="Email"
-            {...{formState}}
+            {...{ formState }}
             keyboardType="email-address"
             textContentType="oneTimeCode"
             autoComplete="off"
@@ -164,7 +189,7 @@ export default function Login() {
             {...register('password')}
             placeholder2="Password"
             placeholder="Password"
-            {...{formState}}
+            {...{ formState }}
             inputType="password"
             textContentType="oneTimeCode"
             autoComplete="off"
@@ -185,10 +210,10 @@ export default function Login() {
             Forgot Password?
           </Text>
         </TouchableOpacity>
-        <NoConnections
+        {/* <NoConnections
           show={isOffline}
           onPress={() => setOfflineStatus(false)}
-        />
+        /> */}
       </View>
     </FormProvider>
   );

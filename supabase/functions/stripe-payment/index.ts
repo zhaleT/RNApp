@@ -23,13 +23,8 @@ serve(async req => {
   }
 
   try {
-    // ✅ همه parameters رو یکجا بخون
     const { action, userId, email, customerId, priceId, subscriptionId } =
       await req.json();
-
-    // ═══════════════════════════════════════════════════
-    // 1️⃣ ایجاد Customer
-    // ═══════════════════════════════════════════════════
     if (action === 'create-customer') {
       const customer = await stripe.customers.create({
         email,
@@ -74,10 +69,6 @@ serve(async req => {
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
-
-    // ═══════════════════════════════════════════════════
-    // 3️⃣ ایجاد Subscription
-    // ═══════════════════════════════════════════════════
     if (action === 'create-subscription') {
       console.log('Creating subscription for customer:', customerId);
 

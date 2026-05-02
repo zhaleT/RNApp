@@ -1,7 +1,7 @@
-import {StyleSheet, Text, View} from 'react-native';
-import React, {memo, useCallback, useMemo, useState} from 'react';
-import {scale, verticalScale} from '~/utils/styles';
-import {navigate} from '~/navigation/Methods';
+import { StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useMemo, useState } from 'react';
+import { scale, verticalScale } from '~/utils/styles';
+import { navigate } from '~/navigation/Methods';
 import {
   CustomButton,
   ScrollViewBlur,
@@ -10,10 +10,12 @@ import {
   BlurViewHeader,
   ImageBackground,
 } from '~/components';
-import {setStep9} from '~/store/onboardingDiet/onboardingDietSlice';
-import {useSelector, useDispatch} from 'react-redux';
-import {Gstyles} from '~/style/Gstyles';
-import {space_16, space_20, space_4, space_40} from '~/constants';
+import { setStep9 } from '~/store/onboardingDiet/onboardingDietSlice';
+import { useSelector, useDispatch } from 'react-redux';
+import { Gstyles } from '~/style/Gstyles';
+import { space_16, space_20, space_4, space_40 } from '~/constants';
+import { syncManager } from '~/middleware/syncMiddleware';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 
 const Step9: React.FC<{}> = memo(() => {
   const dispatch = useDispatch();
@@ -27,27 +29,44 @@ const Step9: React.FC<{}> = memo(() => {
     'Saturday',
     'Sunday',
   ];
-  const {meals} = useSelector((state: any) => state?.onboardingDiet?.value);
-  const [dayValues, setDayValues] = useState<{day: string; value: number}[]>(
+  const { meals } = useSelector((state: any) => state?.onboardingDiet?.value);
+  const [dayValues, setDayValues] = useState<{ day: string; value: number }[]>(
     meals != null ? JSON.parse(meals) : [],
   );
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const onClick = React.useCallback(() => {
+    if (!checkNetwork()) return;
     dispatch(
       setStep9({
         meals: JSON.stringify(dayValues),
       }),
     );
     navigate('OnBoardingScreenStep10');
-  }, [dayValues, dispatch]);
+  }, [dayValues, dispatch, checkNetwork]);
 
   const checkDisabled = useMemo(() => {
     return !(dayValues && dayValues.length >= 7);
   }, [dayValues]);
   const changeValue = useCallback(
     (day: string, value: number) => {
-      const index = dayValues.findIndex((p: {day: string}) => p.day === day);
+      const index = dayValues.findIndex((p: { day: string }) => p.day === day);
       if (index === -1) {
-        setDayValues([...dayValues, {day: day, value: value}]);
+        setDayValues([...dayValues, { day: day, value: value }]);
       } else {
         const dayValuesTemp = [...dayValues];
         dayValuesTemp[index].value = value;

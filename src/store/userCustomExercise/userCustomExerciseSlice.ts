@@ -1,8 +1,5 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {
-  getUserCustomExerciseAction,
-  setUserCustomExerciseAction,
-} from './action';
+import { createSlice } from '@reduxjs/toolkit';
+import { getUserCustomExerciseAction } from './action';
 
 export interface userCustomExerciseModel {
   id: string;
@@ -29,22 +26,11 @@ export const userCustomExerciseSlice = createSlice({
   name: 'userCustomExercise',
   initialState,
   reducers: {
-    addUserCustomExercise: (state, action) => {
+    insert: (state, action) => {
       state.value = [action.payload, ...state.value];
     },
   },
   extraReducers: builder => {
-    builder.addCase(setUserCustomExerciseAction.fulfilled, (state, action) => {
-      action.payload?.data?.forEach(element => {
-        const uindex = state.value.findIndex(item => item.id == element?.id);
-        if (uindex >= 0) {
-          state.value[uindex].isSaveDB = true;
-        } else {
-          element.isSaveDB = true;
-          state.value.push(element);
-        }
-      });
-    });
     builder.addCase(getUserCustomExerciseAction.fulfilled, (state, action) => {
       action.payload?.data?.forEach(element => {
         const uindex = state.value.findIndex(item => item.id == element?.id);
@@ -56,5 +42,5 @@ export const userCustomExerciseSlice = createSlice({
     });
   },
 });
-export const {addUserCustomExercise} = userCustomExerciseSlice.actions;
+export const { insert } = userCustomExerciseSlice.actions;
 export default userCustomExerciseSlice.reducer;

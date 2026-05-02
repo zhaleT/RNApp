@@ -1,5 +1,5 @@
-import {userCustomExerciseModel} from '~/store/userCustomExercise/userCustomExerciseSlice';
-import {userMesocycleModel} from '~/store/userMesocycle/userMesocycleSlice';
+import { userCustomExerciseModel } from '~/store/userCustomExercise/userCustomExerciseSlice';
+import { userMesocycleModel } from '~/store/userMesocycle/userMesocycleSlice';
 
 export interface Exercise {
   name: string;
@@ -162,6 +162,7 @@ export interface MesocycleCardProps {
   draggedItem: DraggedItemProps | null;
   onDragStart: (item: any, listId: number, index?: number) => void;
   onDragEnd: () => void;
+  onListHover?: (hoverIndex: number | null) => void;
 }
 export interface MesocycleDataListProps {
   data: CreateMesocycleItemProps[];

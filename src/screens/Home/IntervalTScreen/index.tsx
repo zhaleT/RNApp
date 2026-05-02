@@ -1,5 +1,11 @@
 import React from 'react';
-import {Text, StyleSheet, View, TouchableOpacity, Platform} from 'react-native';
+import {
+  Text,
+  StyleSheet,
+  View,
+  TouchableOpacity,
+  Platform,
+} from 'react-native';
 import {
   TimerHeader,
   TimerInput,
@@ -10,9 +16,9 @@ import {
   ImageBackground,
   HeaderComponent,
 } from '~/components';
-import {Colors} from '~/style';
-import {Gstyles} from '~/style/Gstyles';
-import {fontFamily, scale, verticalScale} from '~/utils/styles';
+import { Colors } from '~/style';
+import { Gstyles } from '~/style/Gstyles';
+import { fontFamily, scale, verticalScale } from '~/utils/styles';
 import {
   setRest,
   updateSets,
@@ -20,7 +26,7 @@ import {
   updateRestInterval,
 } from '~/store/intervalTimer/intervalTimerSlice';
 import hook from './hook';
-import {useDispatch} from 'react-redux';
+import { useDispatch } from 'react-redux';
 import {
   heightSize,
   space_20,
@@ -65,8 +71,9 @@ export default function IntervalTScreen() {
     setsInput,
     keyboardHeight,
     clearTimer,
+    checkNetwork,
   } = hook();
-  const Spacer = <View style={{height: verticalScale(40)}}></View>;
+  const Spacer = <View style={{ height: verticalScale(40) }}></View>;
   return (
     <ImageBackground>
       <HeaderComponent
@@ -87,16 +94,20 @@ export default function IntervalTScreen() {
                     paddingTop: verticalScale(30),
                     bottom: verticalScale(space_4),
                   }
-            }>
+            }
+          >
             <TimerInput
               title="Sets"
               increase={() => {
+                if (!checkNetwork()) return;
                 dispatch(updateSets(parseInt(numberOfSets || '0') + 1));
               }}
               decrease={() => {
+                if (!checkNetwork()) return;
                 dispatch(updateSets(parseInt(numberOfSets || '0') - 1));
               }}
               updateFirst={(text: string) => {
+                if (!checkNetwork()) return;
                 setSetsInput({
                   text: text,
                   isSave: false,
@@ -121,9 +132,11 @@ export default function IntervalTScreen() {
               title="Work Interval"
               doubleInput={true}
               increase={() => {
+                if (!checkNetwork()) return;
                 dispatch(updateWorkInterval(parseInt(workInterval || '0') + 5));
               }}
               decrease={() => {
+                if (!checkNetwork()) return;
                 dispatch(updateWorkInterval(parseInt(workInterval || '0') - 5));
               }}
               updateFirst={(text: any) => {
@@ -155,9 +168,11 @@ export default function IntervalTScreen() {
               title="Rest Interval"
               doubleInput={true}
               increase={() => {
+                if (!checkNetwork()) return;
                 dispatch(updateRestInterval(parseInt(restInterval || '0') + 5));
               }}
               decrease={() => {
+                if (!checkNetwork()) return;
                 dispatch(updateRestInterval(parseInt(restInterval || '0') - 5));
               }}
               updateFirst={(text: any) => {
@@ -189,7 +204,8 @@ export default function IntervalTScreen() {
                 height: scale(200),
                 alignItems: 'center',
                 marginTop: verticalScale(space_52),
-              }}>
+              }}
+            >
               <RestartSvgView
                 disable={
                   (workInterval == '00' ||
@@ -216,8 +232,9 @@ export default function IntervalTScreen() {
             <Text
               style={[
                 styles.bigNumbers,
-                {color: timeRest != 0 ? Colors.RED_500 : Colors.GREEN_600},
-              ]}>
+                { color: timeRest != 0 ? Colors.RED_500 : Colors.GREEN_600 },
+              ]}
+            >
               {formatFirst(timeWork > 0 ? timeWork : timeRest)}:
               {formatSecond(timeWork > 0 ? timeWork : timeRest)}
             </Text>
@@ -239,9 +256,11 @@ export default function IntervalTScreen() {
                   alignItems: 'center',
                   flex: 1,
                   marginRight: scale(70),
-                }}>
+                }}
+              >
                 <PauseSvgView
                   onLongPress={() => {
+                    if (!checkNetwork()) return;
                     clearTimer();
                     dispatch(setRest());
                   }}
@@ -257,7 +276,8 @@ export default function IntervalTScreen() {
                   alignItems: 'center',
                   flex: 1,
                   marginLeft: scale(space_72),
-                }}>
+                }}
+              >
                 <RestartColorSvgView
                   onPress={() => restartSet()}
                   paused={paused}

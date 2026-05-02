@@ -1,7 +1,7 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {addUserCustomFoodAction, getUserCustomFoodAction} from './action';
+import { createSlice } from '@reduxjs/toolkit';
+import { getUserCustomFoodAction } from './action';
 
-export type customFoodTempModel = {
+export type userCustomFoodModel = {
   item_name: string | null;
   protein_grams: string | null;
   carb_grams: string | null;
@@ -15,21 +15,21 @@ export type customFoodTempModel = {
   isSaveDB: boolean;
   images: string;
 };
-export interface customFoodTempState {
-  value: customFoodTempModel[];
+export interface userCustomFoodState {
+  value: userCustomFoodModel[];
   loading: boolean;
   error: string;
 }
-const initialState: customFoodTempState = {
+const initialState: userCustomFoodState = {
   value: [],
   loading: false,
   error: '',
 };
-export const customFoodTempSlice = createSlice({
-  name: 'customFoodTemp',
+export const userCustomFoodSlice = createSlice({
+  name: 'userCustomFood',
   initialState,
   reducers: {
-    addCustomFoodTemp: (state, action) => {
+    insert: (state, action) => {
       const item = action?.payload;
       const uindex = state.value?.findIndex(i => i?.item_id == item?.item_id);
       if (uindex < 0) {
@@ -67,25 +67,7 @@ export const customFoodTempSlice = createSlice({
         state.loading = true;
       }
     });
-    builder.addCase(addUserCustomFoodAction.fulfilled, (state, action) => {
-      if (action?.payload?.data[0]?.item_id) {
-        const uindex = state.value.findIndex(
-          i => i?.item_id == action?.payload?.data[0]?.item_id,
-        );
-        if (uindex > -1) {
-          state.value[uindex].isSaveDB = true;
-        } else {
-          state.value.push({...action?.payload?.data[0], isSaveDB: true});
-        }
-        state.error = '';
-        state.loading = false;
-      } else {
-        state.error = action.payload?.error?.message;
-        state.loading = true;
-      }
-    });
   },
 });
-export const {addCustomFoodTemp, removeCustomFavFood} =
-  customFoodTempSlice.actions;
-export default customFoodTempSlice.reducer;
+export const { insert, removeCustomFavFood } = userCustomFoodSlice.actions;
+export default userCustomFoodSlice.reducer;

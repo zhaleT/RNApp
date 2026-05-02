@@ -1,15 +1,16 @@
-import {StyleSheet, Text, View, TouchableOpacity} from 'react-native';
-import React, {memo, useCallback, useReducer} from 'react';
-import {scale, verticalScale} from '~/utils/styles';
-import {Colors} from '~/style';
-import {CheckMSetSvg, RadioBtnSvg, TrashSvg} from '~/assets/icons';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import React, { memo, useCallback, useReducer } from 'react';
+import { scale, verticalScale } from '~/utils/styles';
+import { Colors } from '~/style';
+import { CheckMSetSvg, RadioBtnSvg, TrashSvg } from '~/assets/icons';
 import Timer from './Timer';
-import {Gstyles} from '~/style/Gstyles';
-import {DiffTime} from '~/functions';
-import {space_12, space_20, space_32, space_4} from '~/constants';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {useDispatch} from 'react-redux';
-import {OnboardingDeitTimeProps} from '~/types/onBoarding';
+import { Gstyles } from '~/style/Gstyles';
+import { DiffTime } from '~/functions';
+import { space_12, space_20, space_32, space_4 } from '~/constants';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { useDispatch } from 'react-redux';
+import { OnboardingDeitTimeProps } from '~/types/onBoarding';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const OnboardingDeitTime: React.FC<OnboardingDeitTimeProps> = memo(
   ({
@@ -42,7 +43,7 @@ const OnboardingDeitTime: React.FC<OnboardingDeitTimeProps> = memo(
           days?: any;
         },
       ) => {
-        return {...prev, ...next};
+        return { ...prev, ...next };
       },
       {
         id: item?.id,
@@ -89,8 +90,24 @@ const OnboardingDeitTime: React.FC<OnboardingDeitTimeProps> = memo(
         showContinue(true);
       }
     }, [Event.showTimeEnd, Event.showTimeStart, showContinue]);
+    const checkNetwork = useCallback(
+      (message = 'No internet connection!\nPlease try again when online.') => {
+        if (!syncManager.isOnline) {
+          dispatch(
+            setAlertMsg({
+              aType: 'danger',
+              txtResultSave: message,
+            }),
+          );
+          return false; // ❌ offline
+        }
+        return true; // ✅ online
+      },
+      [dispatch],
+    );
     const submiteTimer = useCallback(
       (timeValue: string) => {
+        if (!checkNetwork()) return;
         let allowChange = true;
         const diff = DiffTime(Event.timeStart, timeValue);
         if (Event.timeStart !== '') {
@@ -150,16 +167,18 @@ const OnboardingDeitTime: React.FC<OnboardingDeitTimeProps> = memo(
               style={[
                 Gstyles.txt_16_bold_Green_100,
                 error?.id === item.id && error?.error
-                  ? {color: Colors.RED_700}
-                  : {color: Colors.GREEN_100},
-              ]}>
+                  ? { color: Colors.RED_700 }
+                  : { color: Colors.GREEN_100 },
+              ]}
+            >
               {Event.days?.length > 0 ? Event.days.join(' , ') : 'Repeat Days'}
             </Text>
             <TouchableOpacity
-              style={{marginTop: verticalScale(space_4)}}
+              style={{ marginTop: verticalScale(space_4) }}
               onPress={() => {
                 deleteItem(item.id);
-              }}>
+              }}
+            >
               <TrashSvg />
             </TouchableOpacity>
           </View>
@@ -170,7 +189,8 @@ const OnboardingDeitTime: React.FC<OnboardingDeitTimeProps> = memo(
                   showTimeStart: true,
                   showTimeEnd: false,
                 });
-              }}>
+              }}
+            >
               <Text style={[Gstyles.txt_16_Green_300, styles.txt2]}>
                 {Event.timeStart === ''
                   ? isSleep
@@ -186,7 +206,8 @@ const OnboardingDeitTime: React.FC<OnboardingDeitTimeProps> = memo(
                   showTimeEnd: true,
                   showTimeStart: false,
                 });
-              }}>
+              }}
+            >
               <Text style={[Gstyles.txt_16_Green_300, styles.txt2]}>
                 {Event.timeEnd === ''
                   ? isSleep
@@ -266,7 +287,8 @@ const OnboardingDeitTime: React.FC<OnboardingDeitTimeProps> = memo(
                 style={[styles.goalButtons]}
                 onPress={() => {
                   changeValue(itemDay);
-                }}>
+                }}
+              >
                 <View style={styles.goalContainer}>
                   <Text style={[Gstyles.txt_14_Gray_100]}>
                     {itemDay.slice(0, 2)}
@@ -306,7 +328,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(space_20),
     alignItems: 'center',
   },
-  main: {alignItems: 'flex-start', width: '100%'},
+  main: { alignItems: 'flex-start', width: '100%' },
   txt1: {
     paddingHorizontal: scale(space_12),
   },

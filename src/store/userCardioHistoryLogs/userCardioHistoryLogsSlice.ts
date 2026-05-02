@@ -1,5 +1,5 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {addCardioHistoryAction, getUserCardioHistoryAction} from './action';
+import { createSlice } from '@reduxjs/toolkit';
+import { getUserCardioHistoryAction } from './action';
 
 export type userCardioHistoryModel = {
   id: string | null;
@@ -28,9 +28,8 @@ export const userCardioHistorySlice = createSlice({
   name: 'userCardioHistoryLogs',
   initialState,
   reducers: {
-    addCardioHistory: (state, action) => {
+    insert: (state, action) => {
       state.value = [...state.value, action.payload];
-      console.log(' state.value::', state.value);
       return;
     },
     deleteCardioHistory: state => {
@@ -52,18 +51,8 @@ export const userCardioHistorySlice = createSlice({
       if (action.payload.data) {
         action.payload.data?.forEach(element => {
           if (!state.value.find(p => p.id == element.id))
-            state.value = [...state.value, {...element, isSaveDB: true}];
+            state.value = [...state.value, { ...element, isSaveDB: true }];
         });
-        state.error = '';
-        state.loading = false;
-      } else {
-        state.error = action.payload?.error?.message;
-        state.loading = true;
-      }
-    });
-    builder.addCase(addCardioHistoryAction.fulfilled, (state, action) => {
-      console.log('addCardioHistoryAction', action.payload);
-      if (action.payload.data) {
         state.error = '';
         state.loading = false;
       } else {
@@ -73,6 +62,5 @@ export const userCardioHistorySlice = createSlice({
     });
   },
 });
-export const {addCardioHistory, deleteCardioHistory} =
-  userCardioHistorySlice.actions;
+export const { insert, deleteCardioHistory } = userCardioHistorySlice.actions;
 export default userCardioHistorySlice.reducer;

@@ -1,9 +1,9 @@
-import {StyleSheet, View} from 'react-native';
-import React, {memo} from 'react';
+import { StyleSheet, View } from 'react-native';
+import React, { memo } from 'react';
 import Modal from 'react-native-modal';
-import {BlurView} from '@react-native-community/blur';
-import {ContainerModalMain} from '~/components';
-import {scale, verticalScale} from '~/utils/styles';
+import { BlurView } from '@react-native-community/blur';
+import { ContainerModalMain } from '~/components';
+import { scale, verticalScale } from '~/utils/styles';
 
 interface Prosps {
   children: any;
@@ -26,10 +26,11 @@ const ModalMain: React.FC<Prosps> = memo(
       <View style={styles.main}>
         <Modal
           isVisible={show}
-          backdropOpacity={0}
+          backdropOpacity={0.1}
           animationIn={'bounceIn'}
           animationOut={'bounceOut'}
           animationInTiming={150}
+          useNativeDriver={true}
           animationOutTiming={75}
           onBackdropPress={() => backgroundClick && backgroundClick()}
           style={[
@@ -39,7 +40,8 @@ const ModalMain: React.FC<Prosps> = memo(
                 ? verticalScale(marginBottom)
                 : verticalScale(100),
             },
-          ]}>
+          ]}
+        >
           <ContainerModalMain backgroundColor={backgroundColor}>
             {children}
           </ContainerModalMain>

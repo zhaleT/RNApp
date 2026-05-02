@@ -1,10 +1,5 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {
-  setDietAction,
-  getDietAction,
-  deleteDietAction,
-  updateDietAction,
-} from './action';
+import { createSlice } from '@reduxjs/toolkit';
+import { getDietAction } from './action';
 
 export interface dietModel {
   id: string;
@@ -41,31 +36,26 @@ export const dietSlice = createSlice({
   name: 'diet',
   initialState,
   reducers: {
-    setAddValue: (state, action) => {
+    insert: (state, action) => {
       state.value = action.payload;
     },
-    updateFood: (state, action) => {
+    update: (state, action) => {
       const indexItem = state.value.findIndex(p => p.id == action.payload.id);
-      state.value[indexItem].food = action.payload.food;
-      state.value[indexItem].protein = Math.round(action.payload.protein);
-      state.value[indexItem].carbs = Math.round(action.payload.carbs);
-      state.value[indexItem].fat = Math.round(action.payload.fat);
-      state.value[indexItem].status_food = action.payload.status_food;
-      state.value[indexItem].isSaveDB = false;
+      state.value[indexItem] = action.payload;
     },
-    endDiet: (state, action) => {
+    remove: (state, action) => {
       state.value = state.value.filter(p => p.onboardingId == action.payload);
     },
     updateCarbDiet: (state, action) => {
       const indexItem = state.value.findIndex(p => p.id == action.payload.id);
       state.value[indexItem].carbsT = action.payload.carbsT;
     },
-    deleteDiet: state => {
-      state.value = [];
-      state.loading = false;
-      state.error = '';
-      return;
-    },
+    // deleteDiet: state => {
+    //   state.value = [];
+    //   state.loading = false;
+    //   state.error = '';
+    //   return;
+    // },
   },
   extraReducers: builder => {
     builder.addCase(getDietAction.fulfilled, (state, action) => {
@@ -82,7 +72,7 @@ export const dietSlice = createSlice({
           ) {
             const isSaveDB = true;
             const isDelete = false;
-            const item = {...data, isSaveDB, isDelete};
+            const item = { ...data, isSaveDB, isDelete };
             valueItems = [...valueItems, item];
           }
         });
@@ -94,39 +84,7 @@ export const dietSlice = createSlice({
         state.loading = false;
       }
     });
-    builder.addCase(setDietAction.fulfilled, (state, action) => {
-      if (action.payload?.isSuccess && action.payload?.data) {
-        action.payload?.data?.forEach(element => {
-          const uindex = state.value.findIndex(item => item.id == element?.id);
-          if (uindex >= 0) {
-            state.value[uindex].isSaveDB = true;
-            state.value[uindex].isDelete = false;
-          } else {
-            element.isSaveDB = true;
-            element.isDelete = false;
-            state.value.push(element);
-          }
-        });
-      } else {
-        state.error = action.payload.error?.message || '';
-        state.loading = false;
-      }
-    });
-    builder.addCase(deleteDietAction.fulfilled, (state, action) => {
-      state.value = state.value.filter(p => p.id != action.payload.data);
-    });
-    builder.addCase(updateDietAction.fulfilled, (state, action) => {
-      if (action.payload.isSuccess) {
-        const indexItem = state.value.findIndex(
-          p => p.id == action.payload.data[0].id,
-        );
-        if (state.value[indexItem]) {
-          state.value[indexItem].isSaveDB = true;
-        }
-      }
-    });
   },
 });
-export const {setAddValue, updateFood, endDiet, deleteDiet, updateCarbDiet} =
-  dietSlice.actions;
+export const { insert, update, updateCarbDiet, remove } = dietSlice.actions;
 export default dietSlice.reducer;

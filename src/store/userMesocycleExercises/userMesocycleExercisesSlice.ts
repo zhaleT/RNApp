@@ -1,4 +1,4 @@
-import {createSlice} from '@reduxjs/toolkit';
+import { createSlice } from '@reduxjs/toolkit';
 export interface userMesocycleExercisesModel {
   id: string;
   exerciseId: string;
@@ -58,7 +58,7 @@ export const userMesocycleExercisesSlice = createSlice({
       if (existingItem) {
         state.value = state.value.filter(item => item.id !== action.payload);
         state.value = [
-          {...existingItem, isGenerateSets: true, isSaveDB: false},
+          { ...existingItem, isGenerateSets: true, isSaveDB: false },
           ...state.value,
         ];
       }
@@ -68,7 +68,7 @@ export const userMesocycleExercisesSlice = createSlice({
       if (existingItem) {
         state.value = state.value.filter(item => item.id !== action.payload.id);
         state.value = [
-          {...existingItem, comment: action.payload.comment, isSaveDB: false},
+          { ...existingItem, comment: action.payload.comment, isSaveDB: false },
           ...state.value,
         ];
       }
@@ -76,7 +76,7 @@ export const userMesocycleExercisesSlice = createSlice({
     updateUserMesocycleExercisesItems: (state, action) => {
       const newItems = state.value.map(set => {
         const found = action.payload.find(el => el.id === set.id);
-        return found ? {...set, ...found} : set;
+        return found ? { ...set, ...found } : set;
       });
       state.value = newItems;
     },

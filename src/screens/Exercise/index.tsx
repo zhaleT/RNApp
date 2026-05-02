@@ -1,5 +1,11 @@
-import {StyleSheet, View, Text, Platform, TouchableOpacity} from 'react-native';
-import React, {memo} from 'react';
+import {
+  StyleSheet,
+  View,
+  Text,
+  Platform,
+  TouchableOpacity,
+} from 'react-native';
+import React, { memo } from 'react';
 import {
   CustomButton,
   ListAllExercise,
@@ -11,8 +17,8 @@ import {
   FilterExercises,
   ImageBackground,
 } from '~/components';
-import {verticalScale, scale} from '~/utils/styles';
-import {Gstyles} from '~/style/Gstyles';
+import { verticalScale, scale } from '~/utils/styles';
+import { Gstyles } from '~/style/Gstyles';
 import {
   space_12,
   space_8,
@@ -22,13 +28,14 @@ import {
   space_48,
   space_20,
   space_16,
+  space_4,
 } from '~/constants';
-import {CheckBoxNoSvg, CheckBoxSvg, SortSvg} from '~/assets/icons';
-import {Colors} from '~/style';
-import {navigate, goBack} from '~/navigation/Methods';
-import {useExercise} from '~/hooks/useExercise';
-import {Exercise, ExercisesProps} from '~/types/exercise';
-import {userCustomExerciseModel} from '~/store/userCustomExercise/userCustomExerciseSlice';
+import { CheckBoxNoSvg, CheckBoxSvg, SortSvg } from '~/assets/icons';
+import { Colors } from '~/style';
+import { navigate, goBack } from '~/navigation/Methods';
+import { useExercise } from '~/hooks/useExercise';
+import { Exercise, ExercisesProps } from '~/types/exercise';
+import { userCustomExerciseModel } from '~/store/userCustomExercise/userCustomExerciseSlice';
 
 const ViewAllExercise = memo(
   ({
@@ -97,11 +104,13 @@ const BottomButtons = memo(
       <View
         style={[
           showRepeat ? styles.startContinueBtn : styles.startContinueBtn1,
-        ]}>
+        ]}
+      >
         {showRepeat && (
           <TouchableOpacity
             style={styles.viewCheck}
-            onPress={() => setCheck(!check)}>
+            onPress={() => setCheck(!check)}
+          >
             {check ? (
               <CheckBoxSvg size={'20'} />
             ) : (
@@ -145,7 +154,7 @@ const SearchAndFilter = memo(
     setSearchTxt: (text: string) => void;
     showFilter: boolean;
     setShowFilter: (value: boolean) => void;
-    filter: {author: string; group: string; type: string};
+    filter: { author: string; group: string; type: string };
   }) => {
     return (
       <View
@@ -155,8 +164,9 @@ const SearchAndFilter = memo(
             ? keyboardHeight > 0 && {
                 bottom: verticalScale(keyboardHeight - space_44),
               }
-            : keyboardHeight > 0 && {bottom: 0},
-        ]}>
+            : keyboardHeight > 0 && { bottom: 0 },
+        ]}
+      >
         <SearchBarText
           setFilteredData={setSearchTxt}
           placeholder={''}
@@ -181,8 +191,8 @@ const SearchAndFilter = memo(
     prevProps.filter === nextProps.filter,
 );
 
-const ExerciseScreen: React.FC<{route}> = memo(
-  ({route}) => {
+const ExerciseScreen: React.FC<{ route }> = memo(
+  ({ route }) => {
     const {
       setIsBlur,
       selectItems,
@@ -233,23 +243,25 @@ const ExerciseScreen: React.FC<{route}> = memo(
               <View
                 style={[
                   Gstyles.CenterContent,
-                  {height: '100%'},
+                  { height: '100%' },
                   Platform.OS === 'ios' &&
                     keyboardHeight > 0 && {
                       bottom: verticalScale(space_80),
                     },
-                ]}>
+                ]}
+              >
                 <Text
                   style={[
                     Gstyles.txt_16_Gray_300,
-                    {marginBottom: verticalScale(space_24)},
-                  ]}>
+                    { marginBottom: verticalScale(space_24) },
+                  ]}
+                >
                   No exercises match your results
                 </Text>
                 <CustomButton
                   type="small-primary"
                   text={`Clear filters`}
-                  onPress={() => setFilter({group: '', author: '', type: ''})}
+                  onPress={() => setFilter({ group: '', author: '', type: '' })}
                 />
               </View>
             )}
@@ -281,12 +293,12 @@ const ExerciseScreen: React.FC<{route}> = memo(
             close={() => setShowFilter(false)}
             apply={(group, author, type) => {
               setShowFilter(false);
-              setFilter({group, author, type});
+              setFilter({ group, author, type });
             }}
             group={filter.group}
             author={filter.author}
             type={filter.type}
-            clearItems={() => setFilter({group: '', author: '', type: ''})}
+            clearItems={() => setFilter({ group: '', author: '', type: '' })}
           />
         )}
         {!showFilter && isBlur && <BlurViewHeader />}
@@ -344,13 +356,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: Colors.GRAY_400,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     width: '50%',
     borderRadius: 5,
+    paddingLeft: scale(space_4),
   },
   modalText: {
-    textAlign: 'left',
-    padding: scale(space_8),
+    paddingVertical: scale(space_8),
     color: Colors.WHITE,
+    textAlign: 'left',
+    paddingLeft: scale(space_8),
   },
 });

@@ -1,12 +1,17 @@
-import React, {memo, useCallback, useEffect, useState} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import uuid from 'react-native-uuid';
-import {Colors} from '~/style';
-import {scale, verticalScale} from '~/utils/styles';
-import {FormProvider, useForm} from 'react-hook-form';
+import { Colors } from '~/style';
+import { scale, verticalScale } from '~/utils/styles';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
-import {CustomButton, CustomInput, ModalContainer, PlusFab} from '~/components';
+import { yupResolver } from '@hookform/resolvers/yup';
+import {
+  CustomButton,
+  CustomInput,
+  ModalContainer,
+  PlusFab,
+} from '~/components';
 import {
   RegexDigit,
   RegexDigitT,
@@ -17,16 +22,13 @@ import {
   space_44,
   space_8,
 } from '~/constants';
-import {useDispatch, useSelector} from 'react-redux';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {
-  addCustomFoodTemp,
-  customFoodTempModel,
-} from '~/store/customFoodTemp/customFoodTempSlice';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {Gstyles} from '~/style/Gstyles';
-import {syncCustomFood} from '~/functions/savaDataDiet';
-import {RootState} from '~/store';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { insert as addCuserCustomFood } from '~/store/userCustomFood/userCustomFoodSlice';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { Gstyles } from '~/style/Gstyles';
+import { RootState } from '~/store';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const ButtonAdd = memo(
   ({
@@ -48,7 +50,7 @@ const ButtonAdd = memo(
           {...register(nameS)}
           placeholder2={title}
           placeholder={title}
-          {...{formState}}
+          {...{ formState }}
           keyboardType={nameS === 'name' ? 'default' : 'decimal-pad'}
           backgroundColor={Colors.WHITE}
           onSubmitEditing={() => handleInput()}
@@ -92,7 +94,7 @@ interface FoodItem {
 const CustomDiet: React.FC<Props> = memo(props => {
   const dispatch = useDispatch();
   const netInfo = useNetInfo();
-  const {userId} = useSelector((state: RootState) => state?.user?.value);
+  const { userId } = useSelector((state: RootState) => state?.user?.value);
 
   const [errorPortion, setErrorPortion] = useState(false);
   const [errorCom, setErrorCom] = useState(false);
@@ -101,7 +103,7 @@ const CustomDiet: React.FC<Props> = memo(props => {
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState, setValue, getValues} = methods;
+  const { handleSubmit, register, formState, setValue, getValues } = methods;
   useEffect(() => {
     if (props.customItem) {
       setValue('name', props.customItem?.item_name || '');
@@ -119,8 +121,26 @@ const CustomDiet: React.FC<Props> = memo(props => {
       setValue('fiber', '');
     }
   }, [props.customItem, setValue]);
+
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const addDiet = useCallback(
     async formData => {
+      if (!checkNetwork()) return;
       setBtnLoading(true);
       const totalPortion =
         parseInt(formData?.fat, 10) +
@@ -150,24 +170,19 @@ const CustomDiet: React.FC<Props> = memo(props => {
           category: 0,
           isSaveDB: false,
         };
-        dispatch(addCustomFoodTemp(customFood));
+        dispatch(addCuserCustomFood(customFood));
         dispatch(
           setAlertMsg({
             aType: 'success',
             txtResultSave: 'Successfully Saved.',
           }),
         );
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const {isSaveDB, category, images, ...rest} = customFood;
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncCustomFood(rest as customFoodTempModel, userId);
-        }
         props.addCustomClick(false);
       }
       setBtnLoading(false);
       return;
     },
-    [dispatch, userId, netInfo.isConnected, netInfo.isInternetReachable, props],
+    [dispatch, props],
   );
   const handleInput = useCallback(() => {
     let sizeV = parseInt(getValues()?.size, 10) || 0;
@@ -209,7 +224,7 @@ const CustomDiet: React.FC<Props> = memo(props => {
         />
         <Text style={Gstyles.txt_16_Gray_300}>Nutrition (gram)</Text>
         <View style={styles.fillgram}>
-          <View style={{width: '48%'}}>
+          <View style={{ width: '48%' }}>
             <ButtonAdd
               nameS={'fat'}
               title={'Fat (g)'}
@@ -225,8 +240,8 @@ const CustomDiet: React.FC<Props> = memo(props => {
               handleInput={handleInput}
             />
           </View>
-          <View style={{width: '4%'}}></View>
-          <View style={{width: '48%'}}>
+          <View style={{ width: '4%' }}></View>
+          <View style={{ width: '48%' }}>
             <ButtonAdd
               nameS={'fiber'}
               title={'Fiber (g)'}
@@ -247,7 +262,7 @@ const CustomDiet: React.FC<Props> = memo(props => {
     );
   }, [formState, handleInput, register]);
   return (
-    <View style={{flex: 1, zIndex: 99}}>
+    <View style={{ flex: 1, zIndex: 99 }}>
       <FormProvider {...methods}>
         {errorCom && (
           <ModalContainer
@@ -281,13 +296,14 @@ The weight of fat+carbs+protein is greater than the weight of a serving.`}
             {AddItem}
             {/* {!isKeyboardVisible && ( */}
             <View
-              style={[styles.cancelSave, {bottom: verticalScale(space_20)}]}>
+              style={[styles.cancelSave, { bottom: verticalScale(space_20) }]}
+            >
               <CustomButton
                 type={'medium-secondary'}
                 text={'cancel'}
                 onPress={() => props.addCustomClick(false)}
               />
-              <View style={{width: scale(20)}}></View>
+              <View style={{ width: scale(20) }}></View>
               <CustomButton
                 type={'medium-primary'}
                 text="Save"

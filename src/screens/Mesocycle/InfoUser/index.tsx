@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-import React, { useReducer, useState } from 'react';
+import React, { useCallback, useReducer, useState } from 'react';
 import { scale, verticalScale } from '~/utils/styles';
 import { Colors } from '~/style';
 import { RadioBtnActiveSvg, RadioBtnSvg } from '~/assets/icons';
@@ -19,16 +19,14 @@ import {
 } from '~/constants';
 import { navigate } from '~/navigation/Methods';
 import { useSelector, useDispatch } from 'react-redux';
-import { useNetInfo } from '@react-native-community/netinfo';
-import { updateUser } from '~/store/user/userSlice';
+import { update as updateUser } from '~/store/user/userSlice';
 import { Gstyles } from '~/style/Gstyles';
 import WheelPicker from '@quidone/react-native-wheel-picker';
-import { syncUserSetting } from '~/functions/saveDataOther';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 export default function InfoUser() {
   const dispatch = useDispatch();
-  const netInfo = useNetInfo();
-  const userMesocycle = useSelector((state: any) => state.userMesocycle.value);
   const userSetting = useSelector((state: any) => state?.user?.value);
   const [showModal, setShowModal] = useState(false);
   const [Event, updateEvent] = useReducer(
@@ -107,6 +105,22 @@ export default function InfoUser() {
     },
     [Event.unit, Event.sex, Event.heightTall],
   );
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const changeValue = React.useCallback((value, goalIn) => {
     if (goalIn == 1) {
       updateEvent({ sex: value });
@@ -114,17 +128,8 @@ export default function InfoUser() {
       updateEvent({ unit: value, heightTall: value == 0 ? '4’' : '121' });
     }
   }, []);
-  React.useEffect(() => {
-    if (
-      Event.isSaveDBItem &&
-      netInfo.isConnected &&
-      netInfo.isInternetReachable
-    ) {
-      syncUserSetting();
-    }
-  }, [Event.isSaveDBItem, netInfo]);
-
   const onClick = React.useCallback(() => {
+    if (!checkNetwork()) return;
     const sex = Event.sex;
     const mu = Event.unit;
 

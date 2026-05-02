@@ -1,9 +1,9 @@
-import {useNetInfo} from '@react-native-community/netinfo';
-import {useFocusEffect} from '@react-navigation/core';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { useFocusEffect } from '@react-navigation/core';
 import moment from 'moment';
-import React, {useCallback} from 'react';
-import {useEffect, useMemo, useReducer, useRef, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
+import React, { useCallback } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   all,
   commonCat,
@@ -12,22 +12,19 @@ import {
   packageCat,
   restCat,
 } from '~/constants';
-import {formatDate3, groupBy} from '~/functions';
-import {navigate, goBack} from '~/navigation/Methods';
-import {getDatadb} from '~/services/sqllite/db';
-import {getServerSideProps} from '~/services/supabase/diet';
-import {table} from '~/services/supabase/tableName';
-import {RootState} from '~/store';
-import {customFoodTempModel} from '~/store/customFoodTemp/customFoodTempSlice';
-import {dietModel, setAddValue} from '~/store/diet/dietSlice';
-import {addFavFood, removeFavFood} from '~/store/favFood/favFoodSlice';
-import {weeklyChekinModel} from '~/store/weeklyChekin/weeklyChekinSlice';
+import { formatDate3, groupBy } from '~/functions';
+import { navigate, goBack } from '~/navigation/Methods';
+import { getDatadb } from '~/services/sqllite/db';
+import { getServerSideProps } from '~/services/supabase/diet';
+import { table } from '~/services/supabase/tableName';
+import { RootState } from '~/store';
+import { userCustomFoodModel } from '~/store/userCustomFood/userCustomFoodSlice';
+import { dietModel, insert as setAddValue } from '~/store/diet/dietSlice';
+import { addFavFood, removeFavFood } from '~/store/favFood/favFoodSlice';
+import { weeklyChekinModel } from '~/store/weeklyChekin/weeklyChekinSlice';
 import uuid from 'react-native-uuid';
-import {
-  saveDietDB,
-  syncDeletedFavFood,
-  syncFavFood,
-} from '~/functions/savaDataDiet';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 export const useDiet = () => {
   const data = useSelector((state: RootState) => state?.diet.value);
@@ -35,17 +32,17 @@ export const useDiet = () => {
   const dataOnboarding = useSelector(
     (state: RootState) => state?.onboardingDiet?.value,
   );
-  const {targetWeight, weight, created_at, id} = dataOnboarding;
+  const { targetWeight, weight, created_at, id } = dataOnboarding;
   const [showEndDiet, setShowEndDiet] = useState(false);
   const [showEndMyDiet, setShowEndMyDiet] = useState(false);
   const [dataWeeklyChekin, setDataWeeklyChekin] = useState<weeklyChekinModel[]>(
     [],
   );
   const [dataWeeklyItems, setDataWeeklyItems] = useState<
-    {y: number | null; x: string}[]
+    { y: number | null; x: string }[]
   >([]);
 
-  const {mu} = useSelector((state: RootState) => state?.user?.value);
+  const { mu } = useSelector((state: RootState) => state?.user?.value);
 
   const [weightLoss, setWeightLoss] = useState<number>();
   const [isBlur, setBlur] = useState(false);
@@ -180,7 +177,7 @@ export const useDietDay = (props: Props) => {
   const [showUpdateWeeklychekin, setShowUpdateWeeklychekin] = useState(false);
   const [isScroll, setIsScroll] = useState(false);
   const data = useSelector((state: RootState) => state?.diet.value);
-  const {workoutTime, sleepTime, busyTime} = useSelector(
+  const { workoutTime, sleepTime, busyTime } = useSelector(
     (state: RootState) => state?.onboardingDiet?.value,
   );
   const allDays = useMemo(() => {
@@ -232,7 +229,7 @@ export const useDietDay = (props: Props) => {
         busyEndTime?: string;
       },
     ) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       index: allDays.find(p => p === dateToday)
@@ -302,7 +299,7 @@ export const useDietDay = (props: Props) => {
     (item: dietModel, indexItem: number) => {
       const index = indexItem + 1;
       const daySelected = allDays[Event.index];
-      const newItem = {...item, index, daySelected};
+      const newItem = { ...item, index, daySelected };
       setSelectedMeal(newItem);
       if (item.food) {
         setShowEditDiet(true);
@@ -387,7 +384,7 @@ export const useMoveMacro = (props: PropsMacro) => {
   const selectedMeal = props.route?.params?.selectedMeal;
   const [items, setItems] = useState<dietModel[]>(
     props.route?.params?.items.sort(
-      (a: {index: number}, b: {index: number}) => a.index - b.index,
+      (a: { index: number }, b: { index: number }) => a.index - b.index,
     ),
   );
   let data = useSelector((state: RootState) => state?.diet.value);
@@ -416,7 +413,7 @@ export const useMoveMacro = (props: PropsMacro) => {
         isSaveDBItems?: boolean;
       },
     ) => {
-      return {...prev, ...next};
+      return { ...prev, ...next };
     },
     {
       sumFatT: 0,
@@ -432,11 +429,11 @@ export const useMoveMacro = (props: PropsMacro) => {
   React.useEffect(() => {
     const allItems = props.route?.params?.items.map((obj: any) =>
       selectedMeal.id === obj.id
-        ? {...obj, proteinT: 0, fatT: 0, carbsT: 0}
+        ? { ...obj, proteinT: 0, fatT: 0, carbsT: 0 }
         : obj,
     );
     const sumProteinItem = items
-      .map((item: {proteinT: number}) => item.proteinT)
+      .map((item: { proteinT: number }) => item.proteinT)
       .reduce((prev: number, next: number) => prev + next);
     const sumFatItem = items
       .map((item: dietModel) => item.fatT)
@@ -462,7 +459,24 @@ export const useMoveMacro = (props: PropsMacro) => {
     selectedMeal.id,
     selectedMeal.proteinT,
   ]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const submit = useCallback(() => {
+    if (!checkNetwork()) return;
     if (
       Event.sumCarbsC <= Event.sumCarbsT &&
       Event.sumProteinC <= Event.sumProteinT &&
@@ -518,15 +532,6 @@ export const useMoveMacro = (props: PropsMacro) => {
     props.route.params?.isGoBack,
     selectedMeal,
   ]);
-  React.useEffect(() => {
-    if (
-      Event.isSaveDBItems &&
-      netInfo.isConnected &&
-      netInfo.isInternetReachable
-    ) {
-      saveDietDB();
-    }
-  }, [Event.isSaveDBItems, netInfo.isConnected, netInfo.isInternetReachable]);
   const checkSave = useMemo(() => {
     return (
       Event.sumCarbsC === Event.sumCarbsT &&
@@ -579,7 +584,7 @@ interface FoodItem {
   sculp_foods: string;
   isFav?: boolean;
 }
-interface CustomFoodItem extends customFoodTempModel {
+interface CustomFoodItem extends userCustomFoodModel {
   isFav?: boolean;
 }
 
@@ -613,9 +618,9 @@ export const useFoodData = ({
     (state: RootState) => state?.favFood.favList,
   );
   const CustomFoodState = useSelector(
-    (state: RootState) => state?.customFoodTemp?.value,
+    (state: RootState) => state?.userCustomFood?.value,
   );
-  const {userId} = useSelector((state: RootState) => state?.user?.value);
+  const { userId } = useSelector((state: RootState) => state?.user?.value);
 
   const [countItem, setCountItem] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -665,8 +670,14 @@ export const useFoodData = ({
   );
 
   const fetchDataServer = useCallback(
-    async ({tableType, afterPage}: {tableType?: number; afterPage: number}) => {
-      const {tableN, joinTable, filter} = getTableNJoin(tableType);
+    async ({
+      tableType,
+      afterPage,
+    }: {
+      tableType?: number;
+      afterPage: number;
+    }) => {
+      const { tableN, joinTable, filter } = getTableNJoin(tableType);
 
       let itemsFavouritList;
       if (tableType != null) {
@@ -783,7 +794,7 @@ export const useFoodData = ({
           });
           const newItems = res1.data.map(item => {
             const rescCategory = restCat;
-            return {...item, rescCategory};
+            return { ...item, rescCategory };
           });
           itemsFav.push(...newItems);
         }
@@ -794,7 +805,7 @@ export const useFoodData = ({
           });
           const newItems = res1.data.map(item => {
             const packageCategory = packageCat;
-            return {...item, packageCategory};
+            return { ...item, packageCategory };
           });
           itemsFav.push(...newItems);
         }
@@ -805,7 +816,7 @@ export const useFoodData = ({
           });
           const newItems = res1.data.map(item => {
             const allCategory = all;
-            return {...item, allCategory};
+            return { ...item, allCategory };
           });
           itemsFav.push(...newItems);
         }
@@ -824,7 +835,7 @@ export const useFoodData = ({
         }
       } else {
         if (category !== customCat && category !== favCat) {
-          result = await fetchDataServer({afterPage: afterPage});
+          result = await fetchDataServer({ afterPage: afterPage });
         }
         if (result?.count) {
           setCountItem(result?.count);
@@ -879,8 +890,25 @@ export const useFoodData = ({
       handleData(0);
     }
   }, [category, handleData]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const changeToFav = React.useCallback(
     (item: FoodItem) => {
+      if (!checkNetwork()) return;
       let itemFav = restD?.find(
         p => p.item_id === item.item_id && item.category === p.category,
       );
@@ -900,23 +928,6 @@ export const useFoodData = ({
             id: id,
           }),
         );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncFavFood(
-            {
-              tableId: item?.id,
-              tableName:
-                item.category === restCat
-                  ? table.RestaurantFood
-                  : item.category === packageCat
-                  ? table.GroceryFood
-                  : table.CommonFood,
-              id: id.toString(),
-              isDeleted: false,
-              isSaveDB: false,
-            },
-            userId,
-          );
-        }
       }
       if (itemFav?.isFav) {
         const itemFavFood = favouritList.find(
@@ -931,13 +942,6 @@ export const useFoodData = ({
                 : table.CommonFood),
         );
         dispatch(removeFavFood(itemFavFood?.id));
-        if (
-          netInfo.isConnected &&
-          netInfo.isInternetReachable &&
-          itemFavFood?.id
-        ) {
-          syncDeletedFavFood(itemFavFood?.id);
-        }
       }
 
       const index = restD.findIndex(
@@ -947,14 +951,7 @@ export const useFoodData = ({
       setRestD([...restD] as FoodItem[] | CustomFoodItem[]);
       setFilterData([...restD] as FoodItem[] | CustomFoodItem[]);
     },
-    [
-      dispatch,
-      favouritList,
-      netInfo.isConnected,
-      netInfo.isInternetReachable,
-      restD,
-      userId,
-    ],
+    [dispatch, favouritList, restD],
   );
   const addselectFood = ({
     item,

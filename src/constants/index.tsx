@@ -40,7 +40,8 @@ export const txtErrorConnection2 = 'TypeError: Network request timed out';
 
 //image
 export const Sculp_bg = require('~/assets/images/navbar-icon.webp');
-export const LoginImg = require('~/assets/images/login.webp');
+export const LoginImg = require('~/assets/images/login.png');
+// export const LoginImg = require('~/assets/images/login.webp');
 export const backOverlay = require('~/assets/images/back-double-bi.webp');
 export const frontOverlay = require('~/assets/images/front-double-bi.webp');
 export const sideOverlay = require('~/assets/images/side-double-bi.webp');

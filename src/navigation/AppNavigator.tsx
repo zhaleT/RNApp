@@ -10,10 +10,8 @@ import {
   TransitionPresets,
   createStackNavigator,
 } from '@react-navigation/stack';
-import { InternetConnectionProvider } from './InternetConnectionProvider';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { STRIPE_CONFIG } from '../services/stripe/stripe.config';
-import { SubscriptionGuard } from './SubscriptionGuard'; // 👈 اضافه شد
 
 const Stack = createStackNavigator();
 export type MainStackParamList = {
@@ -31,28 +29,24 @@ function AppNavigator() {
   };
 
   return (
-    <InternetConnectionProvider>
-      <StripeProvider publishableKey={STRIPE_CONFIG.publishableKey}>
-        <NavigationContainer
-          theme={MyTheme}
-          fallback={<CustomLoading />}
-          ref={navigationRef}
+    <StripeProvider publishableKey={STRIPE_CONFIG.publishableKey}>
+      <NavigationContainer
+        theme={MyTheme}
+        fallback={<CustomLoading />}
+        ref={navigationRef}
+      >
+        <Stack.Navigator
+          initialRouteName={'AuthStack'}
+          screenOptions={{
+            headerShown: false,
+            ...TransitionPresets.SlideFromRightIOS,
+          }}
         >
-          {/* 👇 Wrap کردن با SubscriptionGuard */}
-
-          <Stack.Navigator
-            initialRouteName={'AuthStack'}
-            screenOptions={{
-              headerShown: false,
-              ...TransitionPresets.SlideFromRightIOS,
-            }}
-          >
-            <Stack.Screen component={AuthStack} name="AuthStack" />
-            <Stack.Screen component={MainStack} name="MainStack" />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </StripeProvider>
-    </InternetConnectionProvider>
+          <Stack.Screen component={AuthStack} name="AuthStack" />
+          <Stack.Screen component={MainStack} name="MainStack" />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </StripeProvider>
   );
 }
 export default Sentry.wrap(AppNavigator);

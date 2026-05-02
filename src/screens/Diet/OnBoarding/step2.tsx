@@ -1,11 +1,11 @@
-import {StyleSheet, Text, View, TouchableOpacity} from 'react-native';
-import React, {memo, useCallback, useState} from 'react';
-import {RadioBtnActiveSvg, RadioBtnSvg} from '~/assets/icons';
-import {CustomButton, HeaderComponent, ImageBackground} from '~/components';
-import {navigate} from '~/navigation/Methods';
-import {setStep2} from '~/store/onboardingDiet/onboardingDietSlice';
-import {useSelector, useDispatch} from 'react-redux';
-import {Gstyles} from '~/style/Gstyles';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import React, { memo, useCallback, useState } from 'react';
+import { RadioBtnActiveSvg, RadioBtnSvg } from '~/assets/icons';
+import { CustomButton, HeaderComponent, ImageBackground } from '~/components';
+import { navigate } from '~/navigation/Methods';
+import { setStep2 } from '~/store/onboardingDiet/onboardingDietSlice';
+import { useSelector, useDispatch } from 'react-redux';
+import { Gstyles } from '~/style/Gstyles';
 import {
   headerSize,
   space_12,
@@ -15,8 +15,10 @@ import {
   space_40,
   space_8,
 } from '~/constants';
-import {scale, verticalScale} from '~/utils/styles';
-import {RootState} from '~/store';
+import { scale, verticalScale } from '~/utils/styles';
+import { RootState } from '~/store';
+import { syncManager } from '~/middleware/syncMiddleware';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
 
 const RadioButtonItem = memo(
   ({
@@ -40,7 +42,8 @@ const RadioButtonItem = memo(
         style={[styles.goalButtons]}
         onPress={() => {
           changeValue();
-        }}>
+        }}
+      >
         <View style={styles.goalContainer}>
           {type === value ? <RadioBtnActiveSvg /> : <RadioBtnSvg />}
           <Text style={[styles.goalButtonsText, Gstyles.txt_14_Gray_100]}>
@@ -54,12 +57,28 @@ const RadioButtonItem = memo(
 );
 const Step2: React.FC<{}> = memo(() => {
   const dispatch = useDispatch();
-  const {dietType} = useSelector(
+  const { dietType } = useSelector(
     (state: RootState) => state?.onboardingDiet?.value,
   );
   const [type, setType] = useState(dietType);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
 
   const onClick = useCallback(() => {
+    if (!checkNetwork()) return;
     dispatch(
       setStep2({
         dietType: type,
@@ -71,7 +90,7 @@ const Step2: React.FC<{}> = memo(() => {
     } else {
       navigate('OnBoardingScreenStep4');
     }
-  }, [dispatch, type]);
+  }, [dispatch, type, checkNetwork]);
   return (
     <ImageBackground>
       <HeaderComponent

@@ -1,5 +1,5 @@
 import SimpleLineIcons from 'react-native-vector-icons/SimpleLineIcons';
-import React, {useState} from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,9 @@ import {
   Keyboard,
   StatusBar,
 } from 'react-native';
-import {FormProvider, useForm} from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import * as yup from 'yup';
-import {yupResolver} from '@hookform/resolvers/yup';
+import { yupResolver } from '@hookform/resolvers/yup';
 import {
   LoginImg,
   RegexPass,
@@ -31,19 +31,20 @@ import {
   AlertToast,
   ImageBackground,
 } from '~/components';
-import {Gstyles} from '~/style/Gstyles';
-import {goBack} from '~/navigation/Methods';
-import {setAlertMsg} from '~/store/alertToast/alertSlice';
-import {useDispatch, useSelector} from 'react-redux';
-import {store} from '~/store';
+import { Gstyles } from '~/style/Gstyles';
+import { goBack } from '~/navigation/Methods';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { store } from '~/store';
 import {
   getUserAction,
   setSessionLoginAction,
   updatePasswordAction,
 } from '~/store/user/action';
-import {navigate} from '~/navigation/Methods';
-import {Colors} from '~/style';
-import {scale, verticalScale} from '~/utils/styles';
+import { navigate } from '~/navigation/Methods';
+import { Colors } from '~/style';
+import { scale, verticalScale } from '~/utils/styles';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 const schema = yup.object().shape({
   email: yup.string().email().required('required'),
@@ -53,13 +54,13 @@ const schema = yup.object().shape({
     .matches(RegexPass, RegexPassTxt)
     .required('Required'),
 });
-function ConfirmPassScreen({route}: {route: any}) {
+function ConfirmPassScreen({ route }: { route: any }) {
   const dispatch = useDispatch();
   const methods = useForm({
     resolver: yupResolver(schema),
     mode: 'onChange',
   });
-  const {handleSubmit, register, formState} = methods;
+  const { handleSubmit, register, formState } = methods;
   const [btnLoading, setBtnLoading] = useState(false);
   const alertMsg = useSelector((state: any) => state.alert.value);
 
@@ -83,11 +84,30 @@ function ConfirmPassScreen({route}: {route: any}) {
       </>
     );
   }, [alertMsg]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const restpass = async (formData: {
     email: any;
     password: any;
     confirmpassword: any;
   }) => {
+    if (!checkNetwork()) {
+      return;
+    }
     setBtnLoading(true);
     Keyboard.dismiss();
     if (formData?.password != formData?.confirmpassword) {
@@ -126,6 +146,9 @@ function ConfirmPassScreen({route}: {route: any}) {
     accessToken: string | null,
     refreshToken: string,
   ) => {
+    if (!checkNetwork()) {
+      return;
+    }
     await store
       .dispatch(
         setSessionLoginAction({
@@ -151,7 +174,8 @@ function ConfirmPassScreen({route}: {route: any}) {
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <KeyboardAvoidingView
           behavior={'position'}
-          style={Gstyles.background_general}>
+          style={Gstyles.background_general}
+        >
           <StatusBar
             backgroundColor={'transparent'}
             barStyle="dark-content"
@@ -166,10 +190,11 @@ function ConfirmPassScreen({route}: {route: any}) {
             {ToastC}
             <TouchableOpacity
               style={[Gstyles.arrowBtn, styles.btnBack]}
-              onPress={() => goBack()}>
+              onPress={() => goBack()}
+            >
               <SimpleLineIcons
                 name="arrow-left"
-                style={{fontSize: 18, color: Colors.BLACK}}
+                style={{ fontSize: 18, color: Colors.BLACK }}
               />
             </TouchableOpacity>
 
@@ -180,13 +205,14 @@ function ConfirmPassScreen({route}: {route: any}) {
               style={{
                 alignItems: 'center',
                 paddingHorizontal: scale(space_20),
-              }}>
+              }}
+            >
               <View style={styles.textInput}>
                 <CustomInput
                   {...register('email')}
                   placeholder2="Email"
                   placeholder="Email"
-                  {...{formState}}
+                  {...{ formState }}
                   keyboardType="email-address"
                 />
               </View>
@@ -195,20 +221,21 @@ function ConfirmPassScreen({route}: {route: any}) {
                   {...register('password')}
                   placeholder2="Password"
                   placeholder="Password"
-                  {...{formState}}
+                  {...{ formState }}
                   inputType="password"
                 />
               </View>
               <View
                 style={[
                   styles.textInput,
-                  {marginBottom: verticalScale(space_52)},
-                ]}>
+                  { marginBottom: verticalScale(space_52) },
+                ]}
+              >
                 <CustomInput
                   {...register('confirmpassword')}
                   placeholder2="Confirm Password"
                   placeholder="Password"
-                  {...{formState}}
+                  {...{ formState }}
                   inputType="password"
                 />
               </View>

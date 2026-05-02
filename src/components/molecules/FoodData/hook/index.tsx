@@ -1,5 +1,5 @@
-import React, {useEffect, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   all,
   customCat,
@@ -8,14 +8,15 @@ import {
   favCat,
   commonCat,
 } from '~/constants';
-import {getFavServerSide, getServerSideProps} from '~/services/supabase/diet';
-import {table} from '~/services/supabase/tableName';
-import {addFavFood, removeFavFood} from '~/store/favFood/favFoodSlice';
-import {useNetInfo} from '@react-native-community/netinfo';
-import {groupBy} from '~/functions';
+import { getFavServerSide, getServerSideProps } from '~/services/supabase/diet';
+import { table } from '~/services/supabase/tableName';
+import { addFavFood, removeFavFood } from '~/store/favFood/favFoodSlice';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { groupBy } from '~/functions';
 import uuid from 'react-native-uuid';
-import {navigate} from '~/navigation/Methods';
-import {syncDeletedFavFood, syncFavFood} from '~/functions/savaDataDiet';
+import { navigate } from '~/navigation/Methods';
+import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 export default function index(
   category,
@@ -34,8 +35,8 @@ export default function index(
     itemsSelected && itemsSelected.length > 0 ? itemsSelected : [],
   );
   const favouritList = useSelector(state => state?.favFood.favList);
-  const CustomFoodState = useSelector(state => state?.customFoodTemp?.value);
-  const {userId} = useSelector(state => state?.user?.value);
+  const CustomFoodState = useSelector(state => state?.userCustomFood?.value);
+  const { userId } = useSelector(state => state?.user?.value);
 
   const [countItem, setCountItem] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -96,7 +97,7 @@ export default function index(
     };
   };
   const fetchFavServer = async () => {
-    const {tableN, joinTable, filter} = getTableNJoin();
+    const { tableN, joinTable, filter } = getTableNJoin();
     const result = await getFavServerSide(
       tableN,
       joinTable,
@@ -115,7 +116,7 @@ export default function index(
     tableType?: number;
     afterPage: number;
   }) => {
-    const {tableN, joinTable, filter} = getTableNJoin(tableType);
+    const { tableN, joinTable, filter } = getTableNJoin(tableType);
 
     let itemsFavouritList;
     if (tableType != null) {
@@ -223,7 +224,7 @@ export default function index(
         });
         const newItems = res1.data.map(item => {
           const category = restCat;
-          return {...item, category};
+          return { ...item, category };
         });
         itemsFav.push(...newItems);
       }
@@ -234,7 +235,7 @@ export default function index(
         });
         const newItems = res1.data.map(item => {
           const category = packageCat;
-          return {...item, category};
+          return { ...item, category };
         });
         itemsFav.push(...newItems);
       }
@@ -245,7 +246,7 @@ export default function index(
         });
         const newItems = res1.data.map(item => {
           const category = all;
-          return {...item, category};
+          return { ...item, category };
         });
         itemsFav.push(...newItems);
       }
@@ -262,7 +263,7 @@ export default function index(
       }
     } else {
       if (category != customCat && category != favCat) {
-        result = await fetchDataServer({afterPage: afterPage});
+        result = await fetchDataServer({ afterPage: afterPage });
       }
       if (result?.count) {
         setCountItem(result?.count);
@@ -287,8 +288,25 @@ export default function index(
     setLoaded(true);
     setLoadMore(false);
   };
-  const changeToFav = React.useCallback(
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+  const changeToFav = useCallback(
     item => {
+      if (!checkNetwork()) return;
       let itemFav = restD?.find(
         p => p.item_id == item.item_id && item.category == p.category,
       );
@@ -308,23 +326,6 @@ export default function index(
             id: id,
           }),
         );
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncFavFood(
-            {
-              tableId: item?.id,
-              tableName:
-                item.category === restCat
-                  ? table.RestaurantFood
-                  : item.category === packageCat
-                  ? table.GroceryFood
-                  : table.CommonFood,
-              id: id.toString(),
-              isDeleted: false,
-              isSaveDB: false,
-            },
-            userId,
-          );
-        }
       }
       if (itemFav?.isFav) {
         const itemFavFood = favouritList.find(
@@ -339,9 +340,6 @@ export default function index(
                 : table.CommonFood),
         );
         dispatch(removeFavFood(itemFavFood.id));
-        if (netInfo.isConnected && netInfo.isInternetReachable) {
-          syncDeletedFavFood(itemFavFood.id);
-        }
       }
 
       const index = restD.findIndex(
@@ -351,9 +349,9 @@ export default function index(
       setRestD([...restD]);
       setFilterData([...restD]);
     },
-    [restD, favouritList],
+    [restD, dispatch, favouritList],
   );
-  const addselectFood = ({item, isActive}) => {
+  const addselectFood = ({ item, isActive }) => {
     if (isActive)
       setListItemSelected(
         listItemSelected.filter(

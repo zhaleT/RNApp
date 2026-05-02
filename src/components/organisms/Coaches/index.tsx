@@ -33,6 +33,7 @@ import {
   space_28,
 } from '~/constants';
 import { setAlertMsg } from '~/store/alertToast/alertSlice';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 interface CoachesProps {
   show: boolean;
@@ -71,9 +72,24 @@ const Coaches: React.FC<CoachesProps> = memo(
     );
 
     const userSetting = useSelector((state: RootState) => state?.user?.value);
-
+    const checkNetwork = useCallback(
+      (message = 'No internet connection!\nPlease try again when online.') => {
+        if (!syncManager.isOnline) {
+          dispatch(
+            setAlertMsg({
+              aType: 'danger',
+              txtResultSave: message,
+            }),
+          );
+          return false; // ❌ offline
+        }
+        return true; // ✅ online
+      },
+      [dispatch],
+    );
     const fetchGrantedAccess = useCallback(async () => {
       try {
+        if (!checkNetwork()) return;
         const ownerId = userSetting.userId;
 
         const { data, error } = await getUserAccessArantsByOwnerId(ownerId);
@@ -90,7 +106,7 @@ const Coaches: React.FC<CoachesProps> = memo(
         }
         setGrantedAccess((data as userAccessGrantsProsp[]) || []);
       } catch (error) {}
-    }, [dispatch, userSetting.userId]);
+    }, [checkNetwork, dispatch, userSetting.userId]);
     useEffect(() => {
       fetchGrantedAccess();
     }, [fetchGrantedAccess]);
@@ -126,6 +142,7 @@ const Coaches: React.FC<CoachesProps> = memo(
     );
     const handleGrantAccess = useCallback(async () => {
       try {
+        if (!checkNetwork()) return;
         setIsClickAdd(true);
         const { data: userData, error: userError } =
           await getUserByShareCodeAction(parseInt(shareCode, 10));
@@ -173,10 +190,17 @@ const Coaches: React.FC<CoachesProps> = memo(
         showAdd(false);
         setIsClickAdd(false);
       } catch (error) {}
-    }, [dispatch, fetchGrantedAccess, grantAccessToUser, shareCode]);
+    }, [
+      checkNetwork,
+      dispatch,
+      fetchGrantedAccess,
+      grantAccessToUser,
+      shareCode,
+    ]);
     const handleRevokeAccess = useCallback(
       async (id: string) => {
         try {
+          if (!checkNetwork()) return;
           const res = await revokeUserAccessArants(id);
 
           if (res?.isSuccess) {
@@ -194,7 +218,7 @@ const Coaches: React.FC<CoachesProps> = memo(
           }
         } catch (error) {}
       },
-      [dispatch, grantedAccess],
+      [checkNetwork, dispatch, grantedAccess],
     );
     return (
       <View style={styles.main}>

@@ -10,6 +10,7 @@ export const SubscriptionGuard = ({
 }: {
   children: React.ReactNode;
 }) => {
+  debugger;
   const route = useRoute();
   const [shouldShowModal, setShouldShowModal] = useState(false);
   const hasShownModalRef = useRef(false);
@@ -56,7 +57,7 @@ export const SubscriptionGuard = ({
       !isTrialActive && // ✅ Trial فعال نیست
       !hasAccess; // ✅ دسترسی نداره
 
-    if (shouldShow) {
+    if (shouldShow || shouldShow == null) {
       console.log('✅ Showing subscription expired modal');
       setShouldShowModal(true);
       hasShownModalRef.current = true;

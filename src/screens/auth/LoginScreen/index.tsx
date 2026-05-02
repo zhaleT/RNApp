@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Image,
   TouchableOpacity,
@@ -26,6 +26,8 @@ import { setAlertMsg } from '~/store/alertToast/alertSlice';
 import { useDispatch, useSelector } from 'react-redux';
 import { WebView } from 'react-native-webview';
 import { scale, verticalScale } from '~/utils/styles';
+import FastImage from 'react-native-fast-image';
+import { syncManager } from '~/middleware/syncMiddleware';
 
 export default function LoginScreen({ route }: { route: any }) {
   const dispatch = useDispatch();
@@ -35,7 +37,24 @@ export default function LoginScreen({ route }: { route: any }) {
   React.useEffect(() => {
     if (route?.params?.step) setStep(route?.params?.step);
   }, [route?.params]);
+  const checkNetwork = useCallback(
+    (message = 'No internet connection!\nPlease try again when online.') => {
+      if (!syncManager.isOnline) {
+        dispatch(
+          setAlertMsg({
+            aType: 'danger',
+            txtResultSave: message,
+          }),
+        );
+        return false; // ❌ offline
+      }
+      return true; // ✅ online
+    },
+    [dispatch],
+  );
+
   const checkIfAppIsOpenedByDeepLinking = async () => {
+    if (!checkNetwork) return;
     Linking.addEventListener('url', event => {
       let urlString = event.url.replace('app#', 'app?');
       let url = new URL(urlString);
@@ -89,6 +108,7 @@ export default function LoginScreen({ route }: { route: any }) {
     refreshToken: string,
     isGetUser: boolean,
   ) => {
+    if (!checkNetwork()) return;
     await store
       .dispatch(
         setSessionLoginAction({
@@ -107,6 +127,7 @@ export default function LoginScreen({ route }: { route: any }) {
     });
   };
   const createUser = async (user: any) => {
+    if (!checkNetwork()) return;
     const newUser = {
       userId: user.id,
       mu: null,
@@ -167,7 +188,7 @@ export default function LoginScreen({ route }: { route: any }) {
                 <Image
                   style={Gstyles.imageLogin}
                   resizeMode="cover"
-                  source={LoginImg}
+                  source={require('~/assets/images/login.png')}
                 />
                 {ToastC}
                 {step == 0 && (
